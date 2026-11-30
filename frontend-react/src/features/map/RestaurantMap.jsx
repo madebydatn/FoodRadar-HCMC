@@ -603,12 +603,13 @@ function RestaurantMap({
 
     if (!map) return
 
-    if (heatLayer.current) {
-      map.removeLayer(heatLayer.current)
-      heatLayer.current = null
+    if (!showHeatmap) {
+      if (heatLayer.current && map.hasLayer(heatLayer.current)) {
+        map.removeLayer(heatLayer.current)
+      }
+    
+      return
     }
-
-    if (!showHeatmap) return
 
     // Tìm số lượt đánh giá lớn nhất trong danh sách quán.
     // Dùng làm mốc chuẩn hóa cường độ nhiệt.
