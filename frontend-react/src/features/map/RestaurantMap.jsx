@@ -670,22 +670,40 @@ function RestaurantMap({
       })
       .filter(Boolean)
 
-    if (points.length === 0) return
-
-    heatLayer.current = new HeatLayer(points, {
-      radius: 27,
-      blur: 22,
-      maxZoom: 17,
-      max: 1,
-      minOpacity: 0.3,
-      gradient: {
-        0.2: '#2563eb',
-        0.4: '#06b6d4',
-        0.6: '#84cc16',
-        0.8: '#facc15',
-        1: '#ef4444',
-      },
-    }).addTo(map)
+    if (points.length === 0) {
+      if (heatLayer.current) {
+        heatLayer.current.setLatLngs([])
+    
+        if (map.hasLayer(heatLayer.current)) {
+          map.removeLayer(heatLayer.current)
+        }
+      }
+    
+      return
+    }
+    
+    if (!heatLayer.current) {
+      heatLayer.current = new HeatLayer(points, {
+        radius: 27,
+        blur: 22,
+        maxZoom: 17,
+        max: 1,
+        minOpacity: 0.3,
+        gradient: {
+          0.2: '#2563eb',
+          0.4: '#06b6d4',
+          0.6: '#84cc16',
+          0.8: '#facc15',
+          1: '#ef4444',
+        },
+      })
+    } else {
+      heatLayer.current.setLatLngs(points)
+    }
+    
+    if (!map.hasLayer(heatLayer.current)) {
+      heatLayer.current.addTo(map)
+    }
   }, [restaurants, showHeatmap, heatMode])
 
   // =====================================================
