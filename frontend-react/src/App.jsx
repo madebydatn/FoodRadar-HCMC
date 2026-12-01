@@ -146,7 +146,7 @@ function getGeographicLabels(address) {
 
   // Tên đường
   const street = parts.find((part) =>
-    /\b(đường|đ\.|street|st\.|road|avenue|đại lộ)\b/i.test(part)
+    /(đường|đ\.|street|st\.|road|avenue|đại lộ)/i.test(part)
   )
 
   if (street) {
@@ -159,7 +159,7 @@ function getGeographicLabels(address) {
   // Phường, xã, quận hoặc khu vực hành chính
   parts.forEach((part) => {
     if (
-      /\b(phường|p\.|quận|q\.|xã|thị trấn)\b/i.test(part) ||
+      /(phường|p\.|quận|q\.|xã|thị trấn)/i.test(part) ||
       /\b(tp\.?\s*thủ đức|thành phố thủ đức)\b/i.test(part)
     ) {
       labels.push({
