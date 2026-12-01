@@ -3,26 +3,47 @@ const API_BASE = String(
   import.meta.env.VITE_MILEAGE_API_URL || ''
 ).replace(/\/+$/, '')
 
-const CACHE_KEY = 'foodradar-discovery-suggestions-v1'
+// Đổi phiên bản cache để loại bỏ gợi ý danh mục cũ
+const CACHE_KEY = 'foodradar-discovery-suggestions-v2'
 const CACHE_TTL = 12 * 60 * 60 * 1000
 
 function normalize(value) {
   return String(value || '').trim().toLocaleLowerCase('vi')
 }
 
-export async function getDiscoverySuggestions(terms) {
+function getFallback(terms) {
+  return [...terms]
+    .sort((a, b) => {
+      const scoreDifference =
+        Number(b.score || 0) - Number(a.score || 0)
+
+      if (scoreDifference !== 0) return scoreDifference
+
+      return Number(b.count || 0) - Number(a.count || 0)
+    })
+    .slice(0, 6)
+    .map((item) => item.value)
+}
+
+export async function getDiscoverySuggestions(terms, regionKey = 'hcmc-citywide') {
   if (!Array.isArray(terms) || terms.length < 6) {
     return []
   }
 
-  const fingerprint = JSON.stringify(
-    terms
-      .map(item => ({
+  const fingerprint = JSON.stringify({
+    regionKey,
+    terms: terms
+      .map((item) => ({
         value: normalize(item.value),
+        type: item.type,
         count: item.count,
+        totalReviews: item.totalReviews,
+        averageRating: item.averageRating,
+        openRatio: item.openRatio,
+        score: item.score,
       }))
-      .sort((a, b) => a.value.localeCompare(b.value, 'vi'))
-  )
+      .sort((a, b) => a.value.localeCompare(b.value, 'vi')),
+  })
 
   // Kiểm tra cache 12 giờ
   try {
@@ -43,11 +64,7 @@ export async function getDiscoverySuggestions(terms) {
     // Bỏ qua cache lỗi
   }
 
-  // Fallback nếu không kết nối được API
-  const fallback = [...terms]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 6)
-    .map(item => item.value)
+  const fallback = getFallback(terms)
 
   if (!API_BASE) return fallback
 
@@ -78,7 +95,7 @@ export async function getDiscoverySuggestions(terms) {
     }
 
     const allowed = new Set(
-      terms.map(item => normalize(item.value))
+      terms.map((item) => normalize(item.value))
     )
 
     const selected = new Set(
@@ -87,7 +104,9 @@ export async function getDiscoverySuggestions(terms) {
 
     if (
       selected.size !== 6 ||
-      suggestions.some(item => !allowed.has(normalize(item)))
+      suggestions.some(
+        (item) => !allowed.has(normalize(item))
+      )
     ) {
       throw new Error('Từ khóa trả về không hợp lệ')
     }
