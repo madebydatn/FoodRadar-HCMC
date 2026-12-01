@@ -409,6 +409,12 @@
   outline: none;
 }
 
+.map-location-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .locate-button,
 .mark-order-button {
   white-space: nowrap;
@@ -2954,8 +2960,15 @@
 @media (max-width: 600px) {
 
   .map-tools {
+    align-items: flex-start;
     gap: 7px;
     max-width: calc(100% - 100px);
+  }
+
+  .map-location-actions {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 7px;
   }
 
   /* Nút chỉ hiển thị biểu tượng */

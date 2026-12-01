@@ -519,7 +519,7 @@ async function getAuth(request, env) {
   return { sessionId: row.session_id, user: row }
 }
 
-const DEMAND_GRID_SIZE = 0.004
+const DEMAND_GRID_SIZE = 0.0005
 
 async function handleDemandHeatmap(request, env) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown'

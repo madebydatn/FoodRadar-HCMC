@@ -374,6 +374,18 @@ function RestaurantMap({
   }, [gpsPosition])
 
   useEffect(() => {
+    if (orderNotice?.type !== 'success') return
+
+    const timer = window.setTimeout(() => {
+      setOrderNotice((current) =>
+        current?.type === 'success' ? null : current
+      )
+    }, 3000)
+
+    return () => window.clearTimeout(timer)
+  }, [orderNotice])
+
+  useEffect(() => {
     onSelectRestaurantRef.current = onSelectRestaurant
   }, [onSelectRestaurant])
 
@@ -417,6 +429,7 @@ function RestaurantMap({
 
     markersLayer.current = L.layerGroup().addTo(map)
     userLocationLayer.current = L.layerGroup().addTo(map)
+    const markersMap = markersById.current
 
     // Popup mở: chỉ tải ảnh, không tự di chuyển bản đồ.
     map.on('popupopen', ({ popup }) => {
@@ -454,7 +467,7 @@ function RestaurantMap({
       heatLayer.current = null
       userLocationLayer.current = null
 
-      markersById.current.clear()
+      markersMap.clear()
     }
   }, [])
 
@@ -1093,32 +1106,34 @@ function RestaurantMap({
           </select>
         )}
 
-        <button
-          type="button"
-          className="map-tool locate-button"
-          onClick={handleLocateMe}
-          disabled={locating}
-          aria-label="Xác định vị trí của tôi"
-          title={
-            locationError ||
-            'Xác định vị trí hiện tại'
-          }
-        >
-          {locating
-            ? 'Đang tìm...'
-            : '◎ Vị trí của tôi'}
-        </button>
+        <div className="map-location-actions">
+          <button
+            type="button"
+            className="map-tool locate-button"
+            onClick={handleLocateMe}
+            disabled={locating}
+            aria-label="Xác định vị trí của tôi"
+            title={
+              locationError ||
+              'Xác định vị trí hiện tại'
+            }
+          >
+            {locating
+              ? 'Đang tìm...'
+              : '◎ Vị trí của tôi'}
+          </button>
 
-        <button
-          type="button"
-          className="map-tool mark-order-button"
-          onClick={handleMarkOrder}
-          disabled={!canMarkOrder}
-          aria-label="Đánh dấu nhận đơn"
-          title={markOrderTitle}
-        >
-          {markingOrder ? 'Đang lưu...' : 'Đánh dấu nhận đơn'}
-        </button>
+          <button
+            type="button"
+            className="map-tool mark-order-button"
+            onClick={handleMarkOrder}
+            disabled={!canMarkOrder}
+            aria-label="Đánh dấu nhận đơn"
+            title={markOrderTitle}
+          >
+            {markingOrder ? 'Đang lưu...' : 'Đánh dấu nhận đơn'}
+          </button>
+        </div>
       </div>
 
       {(locationError || orderNotice || (showHeatmap && heatMode === 'demand' && demandHeatmapError)) && (

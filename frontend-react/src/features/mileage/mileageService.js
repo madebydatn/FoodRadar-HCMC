@@ -150,25 +150,6 @@ export const mileageApi = {
         : { end_km: endKm, manual_fuel_price: manualFuelPrice },
     }),
 
-  lastCompletedShift: (token) =>
-    request('/shifts/last-completed', { token }),
-
-  shiftOrders: (token, shiftId) =>
-    request(`/shifts/${encodeURIComponent(shiftId)}/orders`, { token }),
-
-  createShiftOrder: (token, shiftId, order) =>
-    request(`/shifts/${encodeURIComponent(shiftId)}/orders`, {
-      method: 'POST',
-      token,
-      body: order,
-    }),
-
-  deleteShiftOrder: (token, orderId) =>
-    request(`/orders/${encodeURIComponent(orderId)}`, {
-      method: 'DELETE',
-      token,
-    }),
-
   recordOrderLocation: (token, location) =>
     request('/demand/order-locations', {
       method: 'POST',
