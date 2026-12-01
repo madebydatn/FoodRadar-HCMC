@@ -3539,6 +3539,53 @@
   font-size: 14px;
 }
 
+
+/* Trạng thái nguồn gợi ý */
+.suggestion-source {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 650;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.suggestion-source.is-ai {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.suggestion-source.is-fallback {
+  color: var(--text-secondary);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+/* Trạng thái đang phân tích */
+.suggestion-loading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.suggestion-loading .loading-spinner {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border-width: 2px;
+}
+
 .suggestion-scroll {
   display: flex;
   flex-wrap: nowrap;
