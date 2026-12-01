@@ -89,7 +89,7 @@ function getRestaurantStatus(restaurant, now) {
 
 
 const EARTH_RADIUS_KM = 6371
-const SUGGESTION_RADIUS_KM = 5
+const SUGGESTION_RADIUS_KM = 3
 const SUGGESTION_MOVE_THRESHOLD_KM = 1
 
 function getRestaurantCoordinates(restaurant) {
