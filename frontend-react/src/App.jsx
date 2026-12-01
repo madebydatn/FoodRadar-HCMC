@@ -332,7 +332,10 @@ function App() {
   const [search, setSearch] = useState('')
   
   const [suggestions, setSuggestions] = useState([])
+  const [suggestionsLoading, setSuggestionsLoading] = useState(false)
+  const [suggestionsSource, setSuggestionsSource] = useState('')
   const [suggestionCenter, setSuggestionCenter] = useState(null)
+  
   const lastSuggestionCenterRef = useRef(null)
 
   const suggestionDragRef = useRef({
@@ -549,23 +552,26 @@ function App() {
       .finally(() => setLoading(false))
   }, [])
 
+  
   // Tạo gợi ý khám phá theo khu vực
   useEffect(() => {
     if (!restaurants.length) return
-  
+
     let cancelled = false
-  
+
     const terms = buildGeographicSuggestionTerms(
       restaurants,
       suggestionCenter,
       new Date()
     )
-  
+
     if (terms.length < 6) {
       setSuggestions([])
+      setSuggestionsSource('')
+      setSuggestionsLoading(false)
       return
     }
-  
+
     // Chỉ dùng vùng tọa độ đã làm tròn để phân biệt cache.
     // Không gửi tọa độ GPS chính xác lên Gemini.
     const regionKey = suggestionCenter
@@ -574,17 +580,32 @@ function App() {
           suggestionCenter.longitude.toFixed(2),
         ].join(':')
       : 'hcmc-citywide'
-  
+
+    setSuggestions([])
+    setSuggestionsSource('')
+    setSuggestionsLoading(true)
+
     getDiscoverySuggestions(terms, regionKey)
       .then((result) => {
-        if (!cancelled && result.length === 6) {
-          setSuggestions(result)
-        }
+        if (cancelled) return
+
+        setSuggestions(result.suggestions)
+        setSuggestionsSource(result.source)
       })
       .catch((error) => {
         console.error('Không tải được gợi ý khám phá:', error)
+
+        if (!cancelled) {
+          setSuggestions([])
+          setSuggestionsSource('fallback')
+        }
       })
-  
+      .finally(() => {
+        if (!cancelled) {
+          setSuggestionsLoading(false)
+        }
+      })
+
     return () => {
       cancelled = true
     }
@@ -785,12 +806,36 @@ function App() {
               </div>
 
               {/* AI SEARCH SUGGESTIONS */}
-              {suggestions.length > 0 && (
+              {(suggestions.length > 0 || suggestionsLoading) && (
                 <div className="suggestion-section">
                   <div className="suggestion-label">
                     <span>✦</span>
                     Gợi ý khám phá
+              
+                    {!suggestionsLoading && suggestionsSource === 'gemini' && (
+                      <small className="suggestion-source is-ai">
+                        AI đã chọn
+                      </small>
+                    )}
+              
+                    {!suggestionsLoading && suggestionsSource === 'fallback' && (
+                      <small className="suggestion-source is-fallback">
+                        Gợi ý dự phòng
+                      </small>
+                    )}
                   </div>
+              
+                  {suggestionsLoading && (
+                    <div
+                      className="suggestion-loading"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <div className="loading-spinner" />
+                      <span>Gemini đang phân tích và chọn khu vực...</span>
+                    </div>
+                  )}
+
 
                   <div
                     className="suggestion-scroll"
