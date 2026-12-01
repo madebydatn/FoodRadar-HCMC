@@ -218,6 +218,13 @@ export function MileageProvider({ children }) {
     return result.shift
   }, [token])
 
+  const recordOrderLocation = useCallback(async (location) => {
+    if (!token) {
+      throw new Error('Vui lòng đăng nhập để đánh dấu nhận đơn.')
+    }
+    return mileageApi.recordOrderLocation(token, location)
+  }, [token])
+
   useEffect(() => {
     let cancelled = false
     const restore = async () => {
@@ -249,7 +256,8 @@ export function MileageProvider({ children }) {
   const value = useMemo(() => ({
     token, user, loading, currentShift, globalError,
     login, register, logout, startShift, endShift, refreshCurrentShift,
-  }), [token, user, loading, currentShift, globalError, login, register, logout, startShift, endShift, refreshCurrentShift])
+    recordOrderLocation,
+  }), [token, user, loading, currentShift, globalError, login, register, logout, startShift, endShift, refreshCurrentShift, recordOrderLocation])
 
   return (
     <MileageContext.Provider value={value}>
@@ -258,7 +266,7 @@ export function MileageProvider({ children }) {
   )
 }
 
-function useMileage() {
+export function useMileage() {
   const value = useContext(MileageContext)
   if (!value) throw new Error('useMileage phải được sử dụng bên trong MileageProvider.')
   return value

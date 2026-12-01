@@ -318,11 +318,18 @@ const calculatePopupTargetCenter = (
 // COMPONENT BẢN ĐỒ
 // =====================================================
 
+const GPS_MAX_AGE_MS = 2 * 60 * 1000
+const GPS_MAX_ACCURACY_M = 1000
+
 function RestaurantMap({
   restaurants = [],
   selectedRestaurant,
   onSelectRestaurant,
   onUserLocationChange,
+  demandHeatmap = { points: [], total_orders: 0, total_cells: 0 },
+  demandHeatmapError = '',
+  isAuthenticated = false,
+  onMarkOrderLocation,
 }) {
   const mapRef = useRef(null)
   const mapInstance = useRef(null)
@@ -346,6 +353,25 @@ function RestaurantMap({
   const [heatMode, setHeatMode] = useState('density')
   const [locating, setLocating] = useState(false)
   const [locationError, setLocationError] = useState('')
+  const [gpsPosition, setGpsPosition] = useState(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const [markingOrder, setMarkingOrder] = useState(false)
+  const [orderNotice, setOrderNotice] = useState(null)
+
+  useEffect(() => {
+    if (!gpsPosition) return
+
+    const remainingMs = Math.max(
+      0,
+      gpsPosition.capturedAt + GPS_MAX_AGE_MS - Date.now()
+    )
+
+    const timer = window.setTimeout(() => {
+      setNowMs(Date.now())
+    }, remainingMs + 50)
+
+    return () => window.clearTimeout(timer)
+  }, [gpsPosition])
 
   useEffect(() => {
     onSelectRestaurantRef.current = onSelectRestaurant
@@ -450,8 +476,18 @@ function RestaurantMap({
     setLocationError('')
 
     map.once('locationfound', (event) => {
+      const capturedAt = Date.now()
+
       setLocating(false)
       setLocationError('')
+      setGpsPosition({
+        latitude: event.latlng.lat,
+        longitude: event.latlng.lng,
+        accuracy: Number(event.accuracy),
+        capturedAt,
+      })
+      setNowMs(capturedAt)
+      setOrderNotice(null)
 
       if (userLocationLayer.current) {
         userLocationLayer.current.clearLayers()
@@ -503,8 +539,75 @@ function RestaurantMap({
       setView: false,
       enableHighAccuracy: true,
       timeout: 12000,
-      maximumAge: 60000,
+      maximumAge: 10000,
     })
+  }
+
+  const handleMarkOrder = async () => {
+    if (markingOrder) return
+
+    if (!isAuthenticated) {
+      setOrderNotice({
+        type: 'error',
+        text: 'Vui lòng đăng nhập để đánh dấu nhận đơn.',
+      })
+      return
+    }
+
+    if (!gpsPosition) {
+      setOrderNotice({
+        type: 'error',
+        text: 'Vui lòng nhấn "Vị trí của tôi" để lấy GPS trước.',
+      })
+      return
+    }
+
+    if (Date.now() - gpsPosition.capturedAt > GPS_MAX_AGE_MS) {
+      setNowMs(Date.now())
+      setOrderNotice({
+        type: 'error',
+        text: 'Vị trí GPS đã quá 2 phút. Vui lòng nhấn "Vị trí của tôi" lại.',
+      })
+      return
+    }
+
+    if (
+      !Number.isFinite(gpsPosition.accuracy) ||
+      gpsPosition.accuracy <= 0 ||
+      gpsPosition.accuracy > GPS_MAX_ACCURACY_M
+    ) {
+      setOrderNotice({
+        type: 'error',
+        text: 'GPS chưa đủ chính xác (sai số > 1000m). Vui lòng định vị lại.',
+      })
+      return
+    }
+
+    if (!onMarkOrderLocation) return
+
+    setMarkingOrder(true)
+    setOrderNotice(null)
+
+    try {
+      await onMarkOrderLocation({
+        latitude: gpsPosition.latitude,
+        longitude: gpsPosition.longitude,
+        accuracy_m: gpsPosition.accuracy,
+      })
+
+      setGpsPosition(null)
+      setOrderNotice({
+        type: 'success',
+        text: 'Đã ghi nhận vị trí nhận đơn. Nhấn "Vị trí của tôi" để lấy vị trí mới cho lượt tiếp theo.',
+      })
+    } catch (err) {
+      setOrderNotice({
+        type: 'error',
+        text: err?.message || 'Không thể ghi nhận vị trí nhận đơn.',
+      })
+    } finally {
+      setMarkingOrder(false)
+    }
   }
 
   // =====================================================
@@ -611,64 +714,102 @@ function RestaurantMap({
       return
     }
 
-    // Tìm số lượt đánh giá lớn nhất trong danh sách quán.
-    // Dùng làm mốc chuẩn hóa cường độ nhiệt.
-    const maxReviewCount = Math.max(
-      0,
-      ...restaurants.map(getReviewCount)
-    )
+    let points
 
-    const points = restaurants
-      .map((restaurant) => {
-        const lat = Number(
-          restaurant.latitude ?? restaurant.lat
+    if (heatMode === 'demand') {
+      const rawPoints = Array.isArray(demandHeatmap?.points)
+        ? demandHeatmap.points
+        : []
+
+      const validDemandPoints = rawPoints
+        .map((point) => ({
+          lat: Number(point?.lat),
+          lng: Number(point?.lng),
+          count: Number(point?.count),
+        }))
+        .filter(
+          (point) =>
+            Number.isFinite(point.lat) &&
+            Number.isFinite(point.lng) &&
+            Math.abs(point.lat) <= 90 &&
+            Math.abs(point.lng) <= 180 &&
+            Number.isFinite(point.count) &&
+            point.count > 0
         )
 
-        const lng = Number(
-          restaurant.longitude ?? restaurant.lng
-        )
+      const maxCount = Math.max(
+        0,
+        ...validDemandPoints.map((point) => point.count)
+      )
 
-        const rating = Number(restaurant.rating)
-        const reviewCount = getReviewCount(restaurant)
+      points =
+        maxCount > 0
+          ? validDemandPoints.map((point) => [
+              point.lat,
+              point.lng,
+              Math.log1p(point.count) / Math.log1p(maxCount),
+            ])
+          : []
+    } else {
+      // Tìm số lượt đánh giá lớn nhất trong danh sách quán.
+      // Dùng làm mốc chuẩn hóa cường độ nhiệt.
+      const maxReviewCount = Math.max(
+        0,
+        ...restaurants.map(getReviewCount)
+      )
 
-        if (
-          !Number.isFinite(lat) ||
-          !Number.isFinite(lng) ||
-          Math.abs(lat) > 90 ||
-          Math.abs(lng) > 180
-        ) {
-          return null
-        }
+      points = restaurants
+        .map((restaurant) => {
+          const lat = Number(
+            restaurant.latitude ?? restaurant.lat
+          )
 
-        let intensity = 1
+          const lng = Number(
+            restaurant.longitude ?? restaurant.lng
+          )
 
-        if (heatMode === 'open') {
-          intensity =
-            restaurant.operatingStatus === 'open'
-              ? 1
+          const rating = Number(restaurant.rating)
+          const reviewCount = getReviewCount(restaurant)
+
+          if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lng) ||
+            Math.abs(lat) > 90 ||
+            Math.abs(lng) > 180
+          ) {
+            return null
+          }
+
+          let intensity = 1
+
+          if (heatMode === 'open') {
+            intensity =
+              restaurant.operatingStatus === 'open'
+                ? 1
+                : 0.2
+          }
+
+          if (heatMode === 'quality') {
+            intensity = Number.isFinite(rating)
+              ? Math.max(0.1, Math.min(rating / 5, 1))
               : 0.2
-        }
+          }
 
-        if (heatMode === 'quality') {
-          intensity = Number.isFinite(rating)
-            ? Math.max(0.1, Math.min(rating / 5, 1))
-            : 0.2
-        }
+          // Chế độ lượt đánh giá:
+          // Chuẩn hóa theo logarit để hạn chế chênh lệch
+          // quá lớn giữa quán có nhiều và ít đánh giá.
+          if (heatMode === 'reviews') {
+            intensity =
+              reviewCount > 0 && maxReviewCount > 0
+                ? Math.log1p(reviewCount) /
+                  Math.log1p(maxReviewCount)
+                : 0.05
+          }
 
-        // Chế độ lượt đánh giá:
-        // Chuẩn hóa theo logarit để hạn chế chênh lệch
-        // quá lớn giữa quán có nhiều và ít đánh giá.
-        if (heatMode === 'reviews') {
-          intensity =
-            reviewCount > 0 && maxReviewCount > 0
-              ? Math.log1p(reviewCount) /
-                Math.log1p(maxReviewCount)
-              : 0.05
-        }
-
-        return [lat, lng, intensity]
-      })
-      .filter(Boolean)
+          return [lat, lng, intensity]
+        })
+        .filter(Boolean)
+    }
 
     if (points.length === 0) {
       if (heatLayer.current) {
@@ -704,7 +845,7 @@ function RestaurantMap({
     if (!map.hasLayer(heatLayer.current)) {
       heatLayer.current.addTo(map)
     }
-  }, [restaurants, showHeatmap, heatMode])
+  }, [restaurants, demandHeatmap, showHeatmap, heatMode])
 
   // =====================================================
   // 5. XỬ LÝ CHỌN QUÁN
@@ -876,6 +1017,34 @@ function RestaurantMap({
   // 6. GIAO DIỆN
   // =====================================================
 
+  const isGpsExpired = Boolean(
+    gpsPosition && nowMs - gpsPosition.capturedAt > GPS_MAX_AGE_MS
+  )
+  const isGpsInaccurate = Boolean(
+    gpsPosition &&
+      (!Number.isFinite(gpsPosition.accuracy) ||
+        gpsPosition.accuracy <= 0 ||
+        gpsPosition.accuracy > GPS_MAX_ACCURACY_M)
+  )
+  const canMarkOrder = Boolean(
+    isAuthenticated &&
+      gpsPosition &&
+      !isGpsExpired &&
+      !isGpsInaccurate &&
+      !markingOrder
+  )
+
+  let markOrderTitle = 'Đánh dấu vị trí nhận đơn tại tọa độ GPS vừa lấy'
+  if (!isAuthenticated) {
+    markOrderTitle = 'Vui lòng đăng nhập để đánh dấu nhận đơn'
+  } else if (!gpsPosition) {
+    markOrderTitle = 'Nhấn "Vị trí của tôi" để lấy GPS trước'
+  } else if (isGpsExpired) {
+    markOrderTitle = 'Vị trí GPS đã quá 2 phút, vui lòng lấy lại vị trí'
+  } else if (isGpsInaccurate) {
+    markOrderTitle = 'GPS chưa đủ chính xác (sai số vượt quá 1000m)'
+  }
+
   return (
     <div className="map-container">
       <div
@@ -920,6 +1089,7 @@ function RestaurantMap({
             <option value="open">Đang mở</option>
             <option value="quality">Chất lượng</option>
             <option value="reviews">Lượt đánh giá</option>
+            <option value="demand">Nhu cầu đơn hàng</option>
           </select>
         )}
 
@@ -938,14 +1108,31 @@ function RestaurantMap({
             ? 'Đang tìm...'
             : '◎ Vị trí của tôi'}
         </button>
+
+        <button
+          type="button"
+          className="map-tool mark-order-button"
+          onClick={handleMarkOrder}
+          disabled={!canMarkOrder}
+          aria-label="Đánh dấu nhận đơn"
+          title={markOrderTitle}
+        >
+          {markingOrder ? 'Đang lưu...' : 'Đánh dấu nhận đơn'}
+        </button>
       </div>
 
-      {locationError && (
+      {(locationError || orderNotice || (showHeatmap && heatMode === 'demand' && demandHeatmapError)) && (
         <div
-          className="map-location-error"
+          className={
+            orderNotice?.type === 'success'
+              ? 'map-location-error map-order-success'
+              : 'map-location-error'
+          }
           role="status"
         >
-          {locationError}
+          {locationError ||
+            orderNotice?.text ||
+            demandHeatmapError}
         </div>
       )}
     </div>

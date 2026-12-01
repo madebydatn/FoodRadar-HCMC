@@ -169,4 +169,13 @@ export const mileageApi = {
       token,
     }),
 
+  recordOrderLocation: (token, location) =>
+    request('/demand/order-locations', {
+      method: 'POST',
+      token,
+      body: location,
+    }),
+
+  demandHeatmap: () => request('/demand/heatmap'),
+
 }

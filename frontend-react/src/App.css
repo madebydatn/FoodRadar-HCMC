@@ -409,8 +409,18 @@
   outline: none;
 }
 
-.locate-button {
+.locate-button,
+.mark-order-button {
   white-space: nowrap;
+}
+
+.mark-order-button:disabled {
+  cursor: not-allowed;
+}
+
+.map-location-error.map-order-success {
+  border-color: #bbf7d0;
+  color: #15803d;
 }
 
 .map-location-error {
@@ -1746,6 +1756,12 @@
   color: #fca5a5;
 }
 
+[data-theme="dark"] .map-location-error.map-order-success {
+  background: rgba(12, 33, 24, 0.96);
+  border-color: #166534;
+  color: #86efac;
+}
+
 [data-theme="dark"] .leaflet-control-zoom {
   border-color: var(--border) !important;
   box-shadow: 0 2px 7px rgba(0, 0, 0, 0.3) !important;
@@ -2961,7 +2977,7 @@
   }
 
   /* Biểu tượng bản đồ nhiệt */
-  .map-tool:not(.locate-button)::before {
+  .map-tool:not(.locate-button):not(.mark-order-button)::before {
     content: '🔥';
     font-size: 19px;
   }
@@ -2971,6 +2987,12 @@
     content: '⌖';
     font-size: 25px;
     font-weight: 600;
+  }
+
+  /* Biểu tượng đánh dấu nhận đơn */
+  .map-tool.mark-order-button::before {
+    content: '📦';
+    font-size: 18px;
   }
 
   /* Hộp chọn chế độ nhiệt vẫn giữ chữ */

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getRestaurants } from './services/restaurantService'
 import { getDiscoverySuggestions } from './services/discoverySuggestionService'
 import RestaurantMap from './features/map/RestaurantMap'
-import { MileageHeader } from './features/mileage/MileageProvider'
+import { MileageHeader, useMileage } from './features/mileage/MileageProvider'
+import { mileageApi } from './features/mileage/mileageService'
 import './App.css'
 
 // Tọa độ mặc định của TP. Hồ Chí Minh
@@ -352,7 +353,14 @@ function App() {
   const [weatherLocation, setWeatherLocation] = useState(DEFAULT_WEATHER_LOCATION)
   const [weather, setWeather] = useState(null)
   const [weatherError, setWeatherError] = useState('')
+  const [demandHeatmap, setDemandHeatmap] = useState({
+    points: [],
+    total_orders: 0,
+    total_cells: 0,
+  })
+  const [demandHeatmapError, setDemandHeatmapError] = useState('')
   const mapPanelRef = useRef(null)
+  const { user, recordOrderLocation } = useMileage()
 
   // Quản lý chế độ sáng / tối (Light / Dark mode)
   const [theme, setTheme] = useState(() => {
@@ -391,6 +399,50 @@ function App() {
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
   }
+
+  // Tải dữ liệu bản đồ nhiệt nhu cầu đơn hàng công khai khi khởi tạo
+  useEffect(() => {
+    let cancelled = false
+
+    const loadDemandHeatmap = async () => {
+      try {
+        const data = await mileageApi.demandHeatmap()
+        if (cancelled) return
+
+        setDemandHeatmap({
+          points: Array.isArray(data?.points) ? data.points : [],
+          total_orders: Number(data?.total_orders) || 0,
+          total_cells: Number(data?.total_cells) || 0,
+        })
+        setDemandHeatmapError('')
+      } catch (err) {
+        if (!cancelled) {
+          setDemandHeatmapError(err.message || 'Không thể tải dữ liệu nhu cầu đơn hàng.')
+        }
+      }
+    }
+
+    loadDemandHeatmap()
+    return () => { cancelled = true }
+  }, [])
+
+  const handleMarkOrderLocation = useCallback(async (location) => {
+    const result = await recordOrderLocation(location)
+
+    try {
+      const data = await mileageApi.demandHeatmap()
+      setDemandHeatmap({
+        points: Array.isArray(data?.points) ? data.points : [],
+        total_orders: Number(data?.total_orders) || 0,
+        total_cells: Number(data?.total_cells) || 0,
+      })
+      setDemandHeatmapError('')
+    } catch (err) {
+      setDemandHeatmapError(err.message || 'Không thể làm mới dữ liệu nhu cầu đơn hàng.')
+    }
+
+    return result
+  }, [recordOrderLocation])
 
   // Giữ callback ổn định để RestaurantMap không render thừa.
   const handleUserLocationChange = useCallback((location) => {
@@ -769,6 +821,10 @@ function App() {
               selectedRestaurant={selectedRestaurant}
               onSelectRestaurant={setSelectedRestaurant}
               onUserLocationChange={handleUserLocationChange}
+              demandHeatmap={demandHeatmap}
+              demandHeatmapError={demandHeatmapError}
+              isAuthenticated={Boolean(user)}
+              onMarkOrderLocation={handleMarkOrderLocation}
             />
           </div>
 

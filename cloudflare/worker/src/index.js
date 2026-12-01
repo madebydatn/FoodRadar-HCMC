@@ -519,6 +519,90 @@ async function getAuth(request, env) {
   return { sessionId: row.session_id, user: row }
 }
 
+const DEMAND_GRID_SIZE = 0.004
+
+async function handleDemandHeatmap(request, env) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
+  if (!(await rateLimit(env, `demand-heatmap:${ip}`, 60, 60))) {
+    return fail('Bạn đã tải bản đồ nhiệt quá nhiều lần. Vui lòng thử lại sau.', 429)
+  }
+
+  const result = await env.DB.prepare(`
+    SELECT
+      cell_lat AS lat,
+      cell_lng AS lng,
+      COUNT(*) AS count
+    FROM order_location_reports
+    GROUP BY cell_lat, cell_lng
+    ORDER BY count DESC
+  `).all()
+
+  const rows = result?.results || []
+  const points = rows.map((row) => ({
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    count: Number(row.count) || 0,
+  }))
+  const totalOrders = points.reduce((sum, item) => sum + item.count, 0)
+
+  return json({
+    points,
+    total_orders: totalOrders,
+    total_cells: points.length,
+  })
+}
+
+async function handleCreateOrderLocation(request, env, auth) {
+  if (!(await rateLimit(env, `order-location:${auth.user.id}`, 4, 60))) {
+    return fail('Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.', 429)
+  }
+
+  const body = await readJson(request)
+  const latitude = body?.latitude
+  const longitude = body?.longitude
+  const accuracyM = body?.accuracy_m
+
+  if (
+    typeof latitude !== 'number' ||
+    !Number.isFinite(latitude) ||
+    latitude < -90 ||
+    latitude > 90
+  ) {
+    return fail('Vĩ độ GPS không hợp lệ.')
+  }
+
+  if (
+    typeof longitude !== 'number' ||
+    !Number.isFinite(longitude) ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return fail('Kinh độ GPS không hợp lệ.')
+  }
+
+  if (
+    typeof accuracyM !== 'number' ||
+    !Number.isFinite(accuracyM) ||
+    accuracyM <= 0 ||
+    accuracyM > 1000
+  ) {
+    return fail('Độ chính xác GPS phải lớn hơn 0 và không vượt quá 1000 mét.')
+  }
+
+  const cellLat = Math.round(latitude / DEMAND_GRID_SIZE) * DEMAND_GRID_SIZE
+  const cellLng = Math.round(longitude / DEMAND_GRID_SIZE) * DEMAND_GRID_SIZE
+
+  await env.DB.prepare(`
+    INSERT INTO order_location_reports (id, user_id, cell_lat, cell_lng, accuracy_m, created_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).bind(makeId(), auth.user.id, cellLat, cellLng, accuracyM, nowIso()).run()
+
+  return json({
+    success: true,
+    message: 'Đã ghi nhận vị trí nhận đơn.',
+  }, 201)
+}
+
 async function requireAuth(request, env) {
   const auth = await getAuth(request, env)
   if (!auth) return { response: fail('Phiên đăng nhập không hợp lệ hoặc đã hết hạn.', 401) }
@@ -1368,6 +1452,8 @@ export default {
         path === '/api/discovery/suggestions'
       ) {
         response = await handleDiscoverySuggestions(request, env)
+      } else if (method === 'GET' && path === '/api/demand/heatmap') {
+        response = await handleDemandHeatmap(request, env)
       } else {
         const authResult = await requireAuth(request, env)
         if (authResult.response) response = authResult.response
@@ -1383,6 +1469,8 @@ export default {
             response = await handleGetVehicle(env, auth)
           } else if (method === 'PUT' && path === '/api/vehicle') {
             response = await handleSaveVehicle(request, env, auth)
+          } else if (method === 'POST' && path === '/api/demand/order-locations') {
+            response = await handleCreateOrderLocation(request, env, auth)
           } else if (
             method === 'POST' &&
             path.match(/^\/api\/shifts\/[^/]+\/preview$/)
