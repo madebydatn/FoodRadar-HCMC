@@ -25,9 +25,16 @@ function getFallback(terms) {
     .map((item) => item.value)
 }
 
-export async function getDiscoverySuggestions(terms, regionKey = 'hcmc-citywide') {
+function createResult(suggestions, source) {
+  return { suggestions, source }
+}
+
+export async function getDiscoverySuggestions(
+  terms,
+  regionKey = 'hcmc-citywide'
+) {
   if (!Array.isArray(terms) || terms.length < 6) {
-    return []
+    return createResult([], 'fallback')
   }
 
   const fingerprint = JSON.stringify({
@@ -58,7 +65,11 @@ export async function getDiscoverySuggestions(terms, regionKey = 'hcmc-citywide'
       Array.isArray(cached.suggestions) &&
       cached.suggestions.length === 6
     ) {
-      return cached.suggestions
+      // Cache cũ chỉ được lưu sau khi Gemini trả kết quả hợp lệ
+      return createResult(
+        cached.suggestions,
+        cached.source || 'gemini'
+      )
     }
   } catch {
     // Bỏ qua cache lỗi
@@ -66,7 +77,10 @@ export async function getDiscoverySuggestions(terms, regionKey = 'hcmc-citywide'
 
   const fallback = getFallback(terms)
 
-  if (!API_BASE) return fallback
+  // Chưa cấu hình API: dùng gợi ý dự phòng
+  if (!API_BASE) {
+    return createResult(fallback, 'fallback')
+  }
 
   try {
     const response = await fetch(
@@ -111,12 +125,14 @@ export async function getDiscoverySuggestions(terms, regionKey = 'hcmc-citywide'
       throw new Error('Từ khóa trả về không hợp lệ')
     }
 
+    // Chỉ lưu kết quả Gemini hợp lệ vào cache
     try {
       localStorage.setItem(
         CACHE_KEY,
         JSON.stringify({
           fingerprint,
           suggestions,
+          source: 'gemini',
           expiresAt: Date.now() + CACHE_TTL,
         })
       )
@@ -124,9 +140,11 @@ export async function getDiscoverySuggestions(terms, regionKey = 'hcmc-citywide'
       // Không ảnh hưởng nếu trình duyệt không cho lưu cache
     }
 
-    return suggestions
+    return createResult(suggestions, 'gemini')
   } catch (error) {
     console.error('Discovery suggestions error:', error)
-    return fallback
+
+    // Gemini/API lỗi hoặc hết quota: chuyển sang gợi ý dự phòng
+    return createResult(fallback, 'fallback')
   }
 }
