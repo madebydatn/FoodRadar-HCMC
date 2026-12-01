@@ -356,6 +356,7 @@ function RestaurantMap({
   const [gpsPosition, setGpsPosition] = useState(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [markingOrder, setMarkingOrder] = useState(false)
+  const [confirmMarkOpen, setConfirmMarkOpen] = useState(false)
   const [orderNotice, setOrderNotice] = useState(null)
 
   useEffect(() => {
@@ -556,15 +557,13 @@ function RestaurantMap({
     })
   }
 
-  const handleMarkOrder = async () => {
-    if (markingOrder) return
-
+  const validateMarkOrder = () => {
     if (!isAuthenticated) {
       setOrderNotice({
         type: 'error',
         text: 'Vui lòng đăng nhập để đánh dấu nhận đơn.',
       })
-      return
+      return false
     }
 
     if (!gpsPosition) {
@@ -572,7 +571,7 @@ function RestaurantMap({
         type: 'error',
         text: 'Vui lòng nhấn "Vị trí của tôi" để lấy GPS trước.',
       })
-      return
+      return false
     }
 
     if (Date.now() - gpsPosition.capturedAt > GPS_MAX_AGE_MS) {
@@ -581,7 +580,7 @@ function RestaurantMap({
         type: 'error',
         text: 'Vị trí GPS đã quá 2 phút. Vui lòng nhấn "Vị trí của tôi" lại.',
       })
-      return
+      return false
     }
 
     if (
@@ -593,10 +592,29 @@ function RestaurantMap({
         type: 'error',
         text: 'GPS chưa đủ chính xác (sai số > 1000m). Vui lòng định vị lại.',
       })
-      return
+      return false
     }
 
-    if (!onMarkOrderLocation) return
+    return Boolean(onMarkOrderLocation)
+  }
+
+  const handleRequestMarkOrder = () => {
+    if (markingOrder) return
+    if (!validateMarkOrder()) return
+    setConfirmMarkOpen(true)
+  }
+
+  const handleCancelMarkOrder = () => {
+    if (markingOrder) return
+    setConfirmMarkOpen(false)
+  }
+
+  const handleConfirmMarkOrder = async () => {
+    if (markingOrder) return
+    if (!validateMarkOrder()) {
+      setConfirmMarkOpen(false)
+      return
+    }
 
     setMarkingOrder(true)
     setOrderNotice(null)
@@ -608,12 +626,14 @@ function RestaurantMap({
         accuracy_m: gpsPosition.accuracy,
       })
 
+      setConfirmMarkOpen(false)
       setGpsPosition(null)
       setOrderNotice({
         type: 'success',
         text: 'Đã ghi nhận vị trí nhận đơn. Nhấn "Vị trí của tôi" để lấy vị trí mới cho lượt tiếp theo.',
       })
     } catch (err) {
+      setConfirmMarkOpen(false)
       setOrderNotice({
         type: 'error',
         text: err?.message || 'Không thể ghi nhận vị trí nhận đơn.',
@@ -1102,7 +1122,7 @@ function RestaurantMap({
             <option value="open">Đang mở</option>
             <option value="quality">Chất lượng</option>
             <option value="reviews">Lượt đánh giá</option>
-            <option value="demand">Nhu cầu đơn hàng</option>
+            <option value="demand">Đã từng nhận</option>
           </select>
         )}
 
@@ -1126,7 +1146,7 @@ function RestaurantMap({
           <button
             type="button"
             className="map-tool mark-order-button"
-            onClick={handleMarkOrder}
+            onClick={handleRequestMarkOrder}
             disabled={!canMarkOrder}
             aria-label="Đánh dấu nhận đơn"
             title={markOrderTitle}
@@ -1148,6 +1168,42 @@ function RestaurantMap({
           {locationError ||
             orderNotice?.text ||
             demandHeatmapError}
+        </div>
+      )}
+
+      {confirmMarkOpen && (
+        <div
+          className="map-confirm-backdrop"
+          role="presentation"
+        >
+          <section
+            className="map-confirm-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="map-confirm-title"
+          >
+            <p id="map-confirm-title" className="map-confirm-message">
+              Xác nhận đã nhận được đơn hàng tại vị trí này?
+            </p>
+            <div className="map-confirm-actions">
+              <button
+                type="button"
+                className="map-confirm-button is-cancel"
+                onClick={handleCancelMarkOrder}
+                disabled={markingOrder}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                className="map-confirm-button is-confirm"
+                onClick={handleConfirmMarkOrder}
+                disabled={markingOrder}
+              >
+                {markingOrder ? 'Đang lưu...' : 'Xác nhận'}
+              </button>
+            </div>
+          </section>
         </div>
       )}
     </div>

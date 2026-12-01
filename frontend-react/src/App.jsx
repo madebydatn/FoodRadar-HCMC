@@ -417,7 +417,7 @@ function App() {
         setDemandHeatmapError('')
       } catch (err) {
         if (!cancelled) {
-          setDemandHeatmapError(err.message || 'Không thể tải dữ liệu nhu cầu đơn hàng.')
+          setDemandHeatmapError(err.message || 'Không thể tải dữ liệu bản đồ Đã từng nhận.')
         }
       }
     }
@@ -438,7 +438,7 @@ function App() {
       })
       setDemandHeatmapError('')
     } catch (err) {
-      setDemandHeatmapError(err.message || 'Không thể làm mới dữ liệu nhu cầu đơn hàng.')
+      setDemandHeatmapError(err.message || 'Không thể làm mới dữ liệu bản đồ Đã từng nhận.')
     }
 
     return result
