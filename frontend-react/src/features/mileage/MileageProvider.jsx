@@ -1,5 +1,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useFeedback } from '../../components/FeedbackContext'
 import { mileageApi, getStoredToken, storeToken } from './mileageService'
 import './Mileage.css'
 
@@ -351,8 +352,13 @@ function MileagePanel({ onClose }) {
   
   const [resetPasswords, setResetPasswords] = useState({})
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  const { confirm, toast } = useFeedback()
+  const setMessage = useCallback((text) => {
+    if (text) toast.success(text)
+  }, [toast])
+  const setError = useCallback((text) => {
+    if (text) toast.error(text)
+  }, [toast])
 
   const [vehicle, setVehicle] = useState(null)
   const [vehicleName, setVehicleName] = useState('')
@@ -392,32 +398,28 @@ function MileagePanel({ onClose }) {
     setHistoryOrdersBusy(false)
   }
 
-  const handleDeleteHistoryOrder = async (order) => {
-    const confirmed = window.confirm(
-      'Bạn có chắc chắn muốn xóa đơn này khỏi lịch sử ca? Thu nhập của ca sẽ bị giảm tương ứng.'
-    )
-
-    if (!confirmed) return
-
-    setHistoryOrdersBusy(true)
-    setError('')
-    setMessage('')
-
-    try {
-      await mileageApi.deleteShiftOrder(token, order.id)
-
-      const result = await mileageApi.shiftOrders(
-        token,
-        selectedHistoryShiftId
-      )
-
-      setHistoryOrders(result.orders || [])
-      setMessage('Đã xóa đơn hàng khỏi lịch sử.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setHistoryOrdersBusy(false)
-    }
+  const handleDeleteHistoryOrder = (order) => {
+    confirm({
+      title: 'Xóa đơn hàng',
+      message: 'Bạn có chắc chắn muốn xóa đơn này khỏi lịch sử ca? Thu nhập của ca sẽ bị giảm tương ứng.',
+      confirmText: 'Xóa đơn',
+      cancelText: 'Hủy',
+      tone: 'danger',
+      onConfirm: async () => {
+        setHistoryOrdersBusy(true)
+        try {
+          await mileageApi.deleteShiftOrder(token, order.id)
+          const result = await mileageApi.shiftOrders(
+            token,
+            selectedHistoryShiftId
+          )
+          setHistoryOrders(result.orders || [])
+          toast.success('Đã xóa đơn hàng khỏi lịch sử.')
+        } finally {
+          setHistoryOrdersBusy(false)
+        }
+      },
+    })
   }
   
   const loadVehicle = useCallback(async () => {
@@ -437,31 +439,27 @@ function MileagePanel({ onClose }) {
     loadVehicle().catch((err) => setError(err.message))
   }, [loadVehicle])
 
-  const deleteHistory = async (account) => {
-    const confirmed = window.confirm(
-      `Bạn có chắc muốn xóa toàn bộ lịch sử ca đã kết thúc của ${account.username}?\n\nCa đang chạy sẽ được giữ nguyên. Tài khoản và quyền đăng nhập không bị ảnh hưởng.`
-    )
-  
-    if (!confirmed) return
-  
-    setBusy(true)
-    setError('')
-    setMessage('')
-  
-    try {
-      const result = await mileageApi.deleteCompletedShifts(
-        token,
-        account.id
-      )
-  
-      await loadAdmin()
-  
-      setMessage(result.message)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
+  const deleteHistory = (account) => {
+    confirm({
+      title: 'Xóa lịch sử ca',
+      message: `Bạn có chắc muốn xóa toàn bộ lịch sử ca đã kết thúc của ${account.username}?\n\nCa đang chạy sẽ được giữ nguyên. Tài khoản và quyền đăng nhập không bị ảnh hưởng.`,
+      confirmText: 'Xóa lịch sử',
+      cancelText: 'Hủy',
+      tone: 'danger',
+      onConfirm: async () => {
+        setBusy(true)
+        try {
+          const result = await mileageApi.deleteCompletedShifts(
+            token,
+            account.id
+          )
+          await loadAdmin()
+          toast.success(result.message)
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
   }
 
   const loadAdmin = useCallback(async () => {
@@ -473,29 +471,25 @@ function MileagePanel({ onClose }) {
     setAllShifts(shiftResult.shifts || [])
   }, [token, selectedUser])
 
-  const deleteShift = async (shift) => {
-    if (!window.confirm(`Xóa ca làm việc của ${shift.username}?`)) return
-
-    setBusy(true)
-    setError('')
-    setMessage('')
-
-    try {
-      const result = await mileageApi.deleteShift(token, shift.id)
-      await loadAdmin()
-      setMessage(result.message || 'Đã xóa ca làm việc.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setBusy(false)
-    }
+  const deleteShift = (shift) => {
+    confirm({
+      title: 'Xóa ca làm việc',
+      message: `Xóa ca làm việc của ${shift.username}?`,
+      confirmText: 'Xóa ca',
+      cancelText: 'Hủy',
+      tone: 'danger',
+      onConfirm: async () => {
+        setBusy(true)
+        try {
+          const result = await mileageApi.deleteShift(token, shift.id)
+          await loadAdmin()
+          toast.success(result.message || 'Đã xóa ca làm việc.')
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
   }
-  
-  useEffect(() => {
-    if (!message && !error) return undefined
-    const timer = window.setTimeout(() => { setMessage(''); setError('') }, 4500)
-    return () => window.clearTimeout(timer)
-  }, [message, error])
 
   useEffect(() => {
     let cancelled = false
@@ -661,28 +655,24 @@ function MileagePanel({ onClose }) {
     }
   }
 
-  const handleDeleteOrder = async (order) => {
-    const confirmed = window.confirm(
-      'Bạn có chắc chắn muốn xóa đơn này khỏi lịch sử ca? Thu nhập của ca sẽ bị giảm tương ứng.'
-    )
-
-    if (!confirmed) return
-
-    setOrderBusy(true)
-    setError('')
-    setMessage('')
-
-    try {
-      await mileageApi.deleteShiftOrder(token, order.id)
-
-      await loadOrders(currentShift.id)
-
-      setMessage('Đã xóa đơn hàng.')
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setOrderBusy(false)
-    }
+  const handleDeleteOrder = (order) => {
+    confirm({
+      title: 'Xóa đơn hàng',
+      message: 'Bạn có chắc chắn muốn xóa đơn này khỏi lịch sử ca? Thu nhập của ca sẽ bị giảm tương ứng.',
+      confirmText: 'Xóa đơn',
+      cancelText: 'Hủy',
+      tone: 'danger',
+      onConfirm: async () => {
+        setOrderBusy(true)
+        try {
+          await mileageApi.deleteShiftOrder(token, order.id)
+          await loadOrders(currentShift.id)
+          toast.success('Đã xóa đơn hàng.')
+        } finally {
+          setOrderBusy(false)
+        }
+      },
+    })
   }
 
   const handleEnd = async (event) => {
@@ -789,25 +779,30 @@ function MileagePanel({ onClose }) {
   }
 
   const updateAccount = async (target, changes) => {
-    setBusy(true); setError(''); setMessage('')
+    setBusy(true)
     try {
       await mileageApi.updateUser(token, target.id, changes)
       await loadAdmin()
-      setMessage(`Đã cập nhật tài khoản ${target.username}.`)
-    } catch (err) { setError(err.message) }
-    finally { setBusy(false) }
+      toast.success(`Đã cập nhật tài khoản ${target.username}.`)
+    } finally {
+      setBusy(false)
+    }
   }
 
   const handleToggleStatus = (account) => {
     const isActive = account.status === 'active'
     const nextAction = isActive ? 'khóa' : 'mở khóa'
-  
-    if (!window.confirm(
-      `Bạn có chắc muốn ${nextAction} tài khoản "${account.username}"?`
-    )) return
-  
-    updateAccount(account, {
-      status: isActive ? 'locked' : 'active',
+
+    confirm({
+      title: isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
+      message: `Bạn có chắc muốn ${nextAction} tài khoản "${account.username}"?`,
+      confirmText: isActive ? 'Khóa' : 'Mở khóa',
+      cancelText: 'Hủy',
+      tone: isActive ? 'danger' : 'default',
+      onConfirm: () =>
+        updateAccount(account, {
+          status: isActive ? 'locked' : 'active',
+        }),
     })
   }
 
@@ -815,37 +810,47 @@ function MileagePanel({ onClose }) {
     const isAdmin = account.role === 'admin'
     const nextRole = isAdmin ? 'Tài xế' : 'Admin'
     const nextAction = isAdmin ? 'hạ quyền' : 'cấp quyền Admin'
-  
-    if (!window.confirm(
-      `Bạn có chắc muốn ${nextAction} cho tài khoản "${account.username}"?\n\nVai trò mới: ${nextRole}.`
-    )) return
-  
-    updateAccount(account, {
-      role: isAdmin ? 'user' : 'admin',
+
+    confirm({
+      title: isAdmin ? 'Hạ quyền Admin' : 'Cấp quyền Admin',
+      message: `Bạn có chắc muốn ${nextAction} cho tài khoản "${account.username}"?\n\nVai trò mới: ${nextRole}.`,
+      confirmText: 'Xác nhận',
+      cancelText: 'Hủy',
+      tone: isAdmin ? 'danger' : 'default',
+      onConfirm: () =>
+        updateAccount(account, {
+          role: isAdmin ? 'user' : 'admin',
+        }),
     })
   }
-  
-  const resetPassword = async (target) => {
+
+  const resetPassword = (target) => {
     const password = resetPasswords[target.id] || ''
-  
+
     if (password.length < 8) {
-      setError('Mật khẩu mới phải có ít nhất 8 ký tự.')
+      toast.error('Mật khẩu mới phải có ít nhất 8 ký tự.')
       return
     }
-  
-    const confirmed = window.confirm(
-      `Bạn có chắc muốn đặt lại mật khẩu cho tài khoản "${target.username}"?\n\nCác phiên đăng nhập hiện tại của tài khoản này sẽ bị thu hồi.`
-    )
-  
-    if (!confirmed) return
-  
-    setBusy(true); setError(''); setMessage('')
-    try {
-      await mileageApi.resetPassword(token, target.id, password)
-      setResetPasswords((current) => ({ ...current, [target.id]: '' }))
-      setMessage(`Đã đặt lại mật khẩu cho ${target.username}; các phiên cũ đã bị thu hồi.`)
-    } catch (err) { setError(err.message) }
-    finally { setBusy(false) }
+
+    confirm({
+      title: 'Đặt lại mật khẩu',
+      message: `Bạn có chắc muốn đặt lại mật khẩu cho tài khoản "${target.username}"?\n\nCác phiên đăng nhập hiện tại của tài khoản này sẽ bị thu hồi.`,
+      confirmText: 'Đặt lại',
+      cancelText: 'Hủy',
+      tone: 'danger',
+      onConfirm: async () => {
+        setBusy(true)
+        try {
+          await mileageApi.resetPassword(token, target.id, password)
+          setResetPasswords((current) => ({ ...current, [target.id]: '' }))
+          toast.success(
+            `Đã đặt lại mật khẩu cho ${target.username}; các phiên cũ đã bị thu hồi.`
+          )
+        } finally {
+          setBusy(false)
+        }
+      },
+    })
   }
   
   const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
@@ -886,8 +891,6 @@ function MileagePanel({ onClose }) {
           <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')} type="button">Lịch sử</button>
           {user.role === 'admin' && <button className={tab === 'admin' ? 'active' : ''} onClick={() => setTab('admin')} type="button">Quản trị</button>}
         </nav>
-
-        {(message || error) && <div className={`mileage-alert ${error ? 'mileage-alert-error' : 'mileage-alert-success'}`}>{error || message}</div>}
 
         {tab === 'shift' && (
           <div className="mileage-panel-body">

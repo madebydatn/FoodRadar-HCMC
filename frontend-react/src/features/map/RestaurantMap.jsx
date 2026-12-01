@@ -3,6 +3,7 @@ import { memo, useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { HeatLayer } from 'leaflet.heat'
 import 'leaflet/dist/leaflet.css'
+import { useFeedback } from '../../components/FeedbackContext'
 
 const GEOAPIFY_API_KEY = '3f76474ea82c43a1bda50def5e4b66a6'
 
@@ -352,12 +353,10 @@ function RestaurantMap({
   const [showHeatmap, setShowHeatmap] = useState(false)
   const [heatMode, setHeatMode] = useState('density')
   const [locating, setLocating] = useState(false)
-  const [locationError, setLocationError] = useState('')
   const [gpsPosition, setGpsPosition] = useState(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [markingOrder, setMarkingOrder] = useState(false)
-  const [confirmMarkOpen, setConfirmMarkOpen] = useState(false)
-  const [orderNotice, setOrderNotice] = useState(null)
+  const { confirm, toast } = useFeedback()
 
   useEffect(() => {
     if (!gpsPosition) return
@@ -375,16 +374,10 @@ function RestaurantMap({
   }, [gpsPosition])
 
   useEffect(() => {
-    if (orderNotice?.type !== 'success') return
-
-    const timer = window.setTimeout(() => {
-      setOrderNotice((current) =>
-        current?.type === 'success' ? null : current
-      )
-    }, 3000)
-
-    return () => window.clearTimeout(timer)
-  }, [orderNotice])
+    if (showHeatmap && heatMode === 'demand' && demandHeatmapError) {
+      toast.error(demandHeatmapError)
+    }
+  }, [showHeatmap, heatMode, demandHeatmapError, toast])
 
   useEffect(() => {
     onSelectRestaurantRef.current = onSelectRestaurant
@@ -482,18 +475,16 @@ function RestaurantMap({
     if (!map) return
 
     if (!navigator.geolocation) {
-      setLocationError('Trình duyệt không hỗ trợ định vị')
+      toast.error('Trình duyệt không hỗ trợ định vị')
       return
     }
 
     setLocating(true)
-    setLocationError('')
 
     map.once('locationfound', (event) => {
       const capturedAt = Date.now()
 
       setLocating(false)
-      setLocationError('')
       setGpsPosition({
         latitude: event.latlng.lat,
         longitude: event.latlng.lng,
@@ -501,7 +492,6 @@ function RestaurantMap({
         capturedAt,
       })
       setNowMs(capturedAt)
-      setOrderNotice(null)
 
       if (userLocationLayer.current) {
         userLocationLayer.current.clearLayers()
@@ -543,8 +533,7 @@ function RestaurantMap({
 
     map.once('locationerror', (event) => {
       setLocating(false)
-
-      setLocationError(
+      toast.error(
         event.message || 'Không thể xác định vị trí hiện tại'
       )
     })
@@ -559,27 +548,18 @@ function RestaurantMap({
 
   const validateMarkOrder = () => {
     if (!isAuthenticated) {
-      setOrderNotice({
-        type: 'error',
-        text: 'Vui lòng đăng nhập để đánh dấu nhận đơn.',
-      })
+      toast.warning('Vui lòng đăng nhập để đánh dấu nhận đơn.')
       return false
     }
 
     if (!gpsPosition) {
-      setOrderNotice({
-        type: 'error',
-        text: 'Vui lòng nhấn "Vị trí của tôi" để lấy GPS trước.',
-      })
+      toast.warning('Vui lòng nhấn "Vị trí của tôi" để lấy GPS trước.')
       return false
     }
 
     if (Date.now() - gpsPosition.capturedAt > GPS_MAX_AGE_MS) {
       setNowMs(Date.now())
-      setOrderNotice({
-        type: 'error',
-        text: 'Vị trí GPS đã quá 2 phút. Vui lòng nhấn "Vị trí của tôi" lại.',
-      })
+      toast.warning('Vị trí GPS đã quá 2 phút. Vui lòng nhấn "Vị trí của tôi" lại.')
       return false
     }
 
@@ -588,10 +568,7 @@ function RestaurantMap({
       gpsPosition.accuracy <= 0 ||
       gpsPosition.accuracy > GPS_MAX_ACCURACY_M
     ) {
-      setOrderNotice({
-        type: 'error',
-        text: 'GPS chưa đủ chính xác (sai số > 1000m). Vui lòng định vị lại.',
-      })
+      toast.error('GPS chưa đủ chính xác (sai số > 1000m). Vui lòng định vị lại.')
       return false
     }
 
@@ -601,46 +578,30 @@ function RestaurantMap({
   const handleRequestMarkOrder = () => {
     if (markingOrder) return
     if (!validateMarkOrder()) return
-    setConfirmMarkOpen(true)
-  }
 
-  const handleCancelMarkOrder = () => {
-    if (markingOrder) return
-    setConfirmMarkOpen(false)
-  }
-
-  const handleConfirmMarkOrder = async () => {
-    if (markingOrder) return
-    if (!validateMarkOrder()) {
-      setConfirmMarkOpen(false)
-      return
-    }
-
-    setMarkingOrder(true)
-    setOrderNotice(null)
-
-    try {
-      await onMarkOrderLocation({
-        latitude: gpsPosition.latitude,
-        longitude: gpsPosition.longitude,
-        accuracy_m: gpsPosition.accuracy,
-      })
-
-      setConfirmMarkOpen(false)
-      setGpsPosition(null)
-      setOrderNotice({
-        type: 'success',
-        text: 'Đã ghi nhận vị trí nhận đơn. Nhấn "Vị trí của tôi" để lấy vị trí mới cho lượt tiếp theo.',
-      })
-    } catch (err) {
-      setConfirmMarkOpen(false)
-      setOrderNotice({
-        type: 'error',
-        text: err?.message || 'Không thể ghi nhận vị trí nhận đơn.',
-      })
-    } finally {
-      setMarkingOrder(false)
-    }
+    confirm({
+      message: 'Xác nhận đã nhận được đơn hàng tại vị trí này?',
+      confirmText: 'Xác nhận',
+      cancelText: 'Hủy',
+      tone: 'default',
+      onConfirm: async () => {
+        if (!validateMarkOrder()) return
+        setMarkingOrder(true)
+        try {
+          await onMarkOrderLocation({
+            latitude: gpsPosition.latitude,
+            longitude: gpsPosition.longitude,
+            accuracy_m: gpsPosition.accuracy,
+          })
+          setGpsPosition(null)
+          toast.success(
+            'Đã ghi nhận vị trí nhận đơn. Nhấn "Vị trí của tôi" để lấy vị trí mới cho lượt tiếp theo.'
+          )
+        } finally {
+          setMarkingOrder(false)
+        }
+      },
+    })
   }
 
   // =====================================================
@@ -1133,10 +1094,7 @@ function RestaurantMap({
             onClick={handleLocateMe}
             disabled={locating}
             aria-label="Xác định vị trí của tôi"
-            title={
-              locationError ||
-              'Xác định vị trí hiện tại'
-            }
+            title="Xác định vị trí hiện tại"
           >
             {locating
               ? 'Đang tìm...'
@@ -1155,57 +1113,6 @@ function RestaurantMap({
           </button>
         </div>
       </div>
-
-      {(locationError || orderNotice || (showHeatmap && heatMode === 'demand' && demandHeatmapError)) && (
-        <div
-          className={
-            orderNotice?.type === 'success'
-              ? 'map-location-error map-order-success'
-              : 'map-location-error'
-          }
-          role="status"
-        >
-          {locationError ||
-            orderNotice?.text ||
-            demandHeatmapError}
-        </div>
-      )}
-
-      {confirmMarkOpen && (
-        <div
-          className="map-confirm-backdrop"
-          role="presentation"
-        >
-          <section
-            className="map-confirm-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="map-confirm-title"
-          >
-            <p id="map-confirm-title" className="map-confirm-message">
-              Xác nhận đã nhận được đơn hàng tại vị trí này?
-            </p>
-            <div className="map-confirm-actions">
-              <button
-                type="button"
-                className="map-confirm-button is-cancel"
-                onClick={handleCancelMarkOrder}
-                disabled={markingOrder}
-              >
-                Hủy
-              </button>
-              <button
-                type="button"
-                className="map-confirm-button is-confirm"
-                onClick={handleConfirmMarkOrder}
-                disabled={markingOrder}
-              >
-                {markingOrder ? 'Đang lưu...' : 'Xác nhận'}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
     </div>
   )
 }
