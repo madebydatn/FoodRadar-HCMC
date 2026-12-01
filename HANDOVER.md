@@ -1,6 +1,6 @@
 # FoodRadar HCMC - Tai lieu ban giao du an
 
-Cap nhat: 2026-12-01
+Cap nhat: 2026-12-02
 Branch hien tai: `main`
 Remote: `https://github.com/madebydatn/FoodRadar-HCMC.git`
 Trang tri deploy du kien: `https://madebydatn.github.io/FoodRadar-HCMC/`
@@ -11,10 +11,11 @@ FoodRadar HCMC la ung dung PWA frontend co ban do kham pha quan an TP. Ho Chi Mi
 
 Hien tai co 4283 ban ghi trong `restaurants.json` (doan chiem 3.908.091 bytes tai thoi diem ban giao).
 
-Hai phan chinh:
+Ba phan chinh:
 
 1. **Frontend/website**: React 19, Vite 8, Leaflet va PWA.
 2. **Mileage API**: Cloudflare Workers, Cloudflare D1, PBKDF2, bearer session va quan ly admin.
+3. **Driver Dashboard**: modal tai xe voi Summary ca nhan va Demand aggregate.
 
 ## 2. Nguoi dung va chuc nang
 
@@ -49,8 +50,12 @@ FoodRadar-HCMC/
 |   |-- migrations/
 |   |   |-- 0001_initial_schema.sql
 |   |   |-- 0002_vehicle_fuel_cost.sql
-|   |   `-- 0003_shipper_orders.sql
-|   |-- worker/src/index.js
+|   |   |-- 0003_shipper_orders.sql
+|   |   `-- 0004_order_location_reports.sql
+|   |-- worker/src/
+|   |   |-- index.js
+|   |   |-- dashboard.js
+|   |   `-- dashboardTime.js
 |   `-- wrangler.toml
 |-- frontend-react/
 |   |-- public/
@@ -65,6 +70,9 @@ FoodRadar-HCMC/
 |   |   |-- services/restaurantService.js
 |   |   `-- features/
 |   |       |-- map/RestaurantMap.jsx
+|   |       |-- dashboard/
+|   |       |   |-- DashboardModal.jsx
+|   |       |   `-- components/
 |   |       `-- mileage/
 |   |           |-- MileageProvider.jsx
 |   |           |-- mileageService.js
@@ -83,6 +91,7 @@ FoodRadar-HCMC/
 - React 19.3
 - React DOM 19.3
 - Vite 8.3
+- Recharts 3.11.3
 - Leaflet 1.9.4
 - leaflet.heat 1.0.1
 - ESLint 10
@@ -153,6 +162,15 @@ Khi cap nhat du lieu:
 - Order: `/api/shifts/:id/orders`, `/api/orders/:id`
 - Fuel preview: `/api/shifts/:id/preview`
 - Admin: `/api/admin/overview`, `/api/admin/users`, `/api/admin/shifts`
+- Dashboard: `GET /api/dashboard/summary?period=7d`, `GET /api/dashboard/demand?period=30d`
+
+### Dashboard
+- Dashboard mo bang modal toan man hinh, khong tao route moi.
+- Summary yeu cau Bearer token va chi tra du lieu cua tai khoan trong session.
+- Demand yeu cau Bearer token va chi tra aggregate; khong tra user ID hoac toa do.
+- Cac order rows the hien thu nhap da ghi nhan; schema hien tai khong xac nhan da nhap du moi don.
+- Shift completed khong co order rows co thu nhap chua xac dinh, khong mac dinh bang 0.
+- API response khong duoc cache; Worker dat `Cache-Control: no-store`.
 
 ### Authentication
 - Mat khau dung PBKDF2-SHA256 voi 100.000 iterations va salt ngau nhien.
@@ -193,6 +211,7 @@ Thu tu migration bat buoc:
 1. `0001_initial_schema.sql`
 2. `0002_vehicle_fuel_cost.sql`
 3. `0003_shipper_orders.sql`
+4. `0004_order_location_reports.sql`
 
 ### Deploy Worker
 
@@ -213,6 +232,7 @@ Truoc deploy, dam bao da dang nhap Cloudflare va quyen truy cap dung account/dat
 - `rate_limits`: gioi han thao tac dang nhap/bootstrap.
 - `user_vehicles`: cau hinh xe mac dinh cua tung nguoi dung.
 - `shift_orders`: tien don, thuong, tip va tong thu nhap cua tung ca.
+- `order_location_reports`: cac luot ghi nhan vi tri da lam tron theo grid.
 
 ### Quan he quan trong
 - `shifts.user_id -> users.id`
@@ -257,21 +277,20 @@ Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. 
 
 ## 9. Trang thai kiem tra hien tai
 
-Ngay 2026-12-01:
-- `npm.cmd run build`: thanh cong.
-- `npm.cmd run lint`: that bai voi 13 loi va 1 warning.
-- Git working tree: sach.
-- Branch: `main`.
+Ngay 2026-12-02:
+- `npm.cmd run build`: thanh cong; Dashboard chart duoc code-split.
+- Khong co automated test cho Dashboard Worker (cac test da duoc go bo theo yeu cau).
+- Lint rieng Dashboard va `mileageService.js`: pass; `npm.cmd run lint` van that bai voi cac loi co san trong repository.
+- `npm.cmd audit`: canh bao critical `cross-spawn@7.0.6`, da co trong lockfile truoc khi them Recharts.
+- Local D1 schema duoc doc read-only va khop cac cot can dung; production schema chua duoc truy van read-only trong phien nay.
+- Local query plan cho Demand phai scan index covering hien co theo user; can danh gia lai tren production truoc khi release. Khong chay migration hay deploy.
 
 ### Lint issues can xu ly
-1. `mileageService.js` co 4 cap `duplicate key`: `lastCompletedShift`, `shiftOrders`, `createShiftOrder`, `deleteShiftOrder`.
-2. `MileageProvider.jsx` co React rule violations lien quan state trong effect, `Date.now()` trong render.
-3. `sw.js` co 2 bien `catch (error)` khong duoc dung.
-4. `vite.config.js` can cau hinh globals hoac ESLint cho `process`.
-5. `main.jsx` can tach component fast-refresh neu muon dat ESLint sach.
-6. `RestaurantMap.jsx` co mot React exhaustive-deps warning ve cleanup.
+1. `App.jsx`, `MileageProvider.jsx` va `main.jsx` con cac React ESLint rule violations.
+2. `sw.js` co hai bien catch khong duoc dung; `vite.config.js` chua khai bao global `process`.
+3. Mot so hook warning co san trong Mileage va RestaurantMap.
 
-Khong co test tu dong trong repository hien tai. Build Vite pass, nhung chua co smoke test cho:
+Chua co smoke test tu dong cho:
 - Dang ky/dang nhap
 - Bat/ket thuc ca
 - Them/xoa don

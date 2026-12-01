@@ -1,3 +1,5 @@
+import { handleDashboardDemand, handleDashboardSummary } from './dashboard.js'
+
 const PASSWORD_ITERATIONS = 100000
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7
 const MAX_KM = 10000000
@@ -1461,6 +1463,17 @@ export default {
           const auth = authResult.auth
           if (method === 'GET' && path === '/api/auth/me') {
             response = json({ user: publicUser(auth.user) })
+          } else if (method === 'GET' && path === '/api/dashboard/summary') {
+            response = await handleDashboardSummary(
+              env,
+              auth.user,
+              url.searchParams.get('period') || '7d',
+            )
+          } else if (method === 'GET' && path === '/api/dashboard/demand') {
+            response = await handleDashboardDemand(
+              env,
+              url.searchParams.get('period') || '30d',
+            )
           } else if (method === 'POST' && path === '/api/auth/logout') {
             await env.DB.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ?')
               .bind(nowSeconds(), auth.sessionId).run()

@@ -76,6 +76,10 @@ export const mileageApi = {
   logout: (token) => request('/auth/logout', { method: 'POST', token }),
   currentShift: (token) => request('/shifts/current', { token }),
   shifts: (token, limit = 100) => request(`/shifts?limit=${limit}`, { token }),
+  dashboardSummary: (token, period = '7d') =>
+    request(`/dashboard/summary?period=${encodeURIComponent(period)}`, { token }),
+  dashboardDemand: (token, period = '30d') =>
+    request(`/dashboard/demand?period=${encodeURIComponent(period)}`, { token }),
 
   lastCompletedShift: (token) =>
     request('/shifts/last-completed', { token }),

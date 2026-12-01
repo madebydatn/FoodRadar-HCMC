@@ -6,7 +6,7 @@ import './Mileage.css'
 
 const MileageContext = createContext(null)
 
-function AuthScreen({ onClose }) {
+export function AuthScreen({ onClose, onAuthenticated }) {
   const [mode, setMode] = useState('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -29,7 +29,8 @@ function AuthScreen({ onClose }) {
       if (mode === 'register') await register(username.trim(), password)
       else await login(username.trim(), password)
 
-      onClose()
+      if (onAuthenticated) onAuthenticated()
+      else onClose()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -1637,8 +1638,8 @@ function MileagePanel({ onClose }) {
 }
 
 
-export function MileageHeader() {
-  const { user, logout, currentShift, loading } = useMileage()
+export function MileageHeader({ children }) {
+  const { user, token, logout, currentShift, loading } = useMileage()
   const [open, setOpen] = useState(false)
 
   // Khóa cuộn trang chính khi mở modal
@@ -1689,6 +1690,8 @@ export function MileageHeader() {
         >
           {loading ? 'Đang tải...' : user ? 'Dữ liệu tài xế' : 'Đăng nhập'}    
         </button>
+
+        {user && token && children}
 
         {user && (
           <>

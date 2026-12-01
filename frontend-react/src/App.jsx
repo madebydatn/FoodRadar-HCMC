@@ -1,11 +1,13 @@
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getRestaurants } from './services/restaurantService'
 import { getDiscoverySuggestions } from './services/discoverySuggestionService'
 import RestaurantMap from './features/map/RestaurantMap'
 import { MileageHeader, useMileage } from './features/mileage/MileageProvider'
 import { mileageApi } from './features/mileage/mileageService'
 import './App.css'
+
+const DashboardModal = lazy(() => import('./features/dashboard/DashboardModal'))
 
 // Tọa độ mặc định của TP. Hồ Chí Minh
 const DEFAULT_WEATHER_LOCATION = {
@@ -347,6 +349,7 @@ function App() {
   })
   
   const [status, setStatus] = useState('open')
+  const [dashboardOpen, setDashboardOpen] = useState(false)
   const [selectedRestaurant, setSelectedRestaurant] = useState(null)
   const [currentTime, setCurrentTime] = useState(new Date())
   const [statusTime, setStatusTime] = useState(new Date())
@@ -705,6 +708,7 @@ function App() {
     : ''
 
   return (
+    <>
     <main className="app">
       <header className="app-header">
         <div className="brand">
@@ -742,7 +746,15 @@ function App() {
         </div>
 
         <div className="header-right">
-          <MileageHeader />
+          <MileageHeader>
+            <button
+              type="button"
+              className="mileage-header-button"
+              onClick={() => setDashboardOpen(true)}
+            >
+              Dashboard
+            </button>
+          </MileageHeader>
         
           <div
             className="header-weather"
@@ -1063,6 +1075,27 @@ function App() {
         </section>
       )}
     </main>
+    {dashboardOpen && (
+      <Suspense fallback={(
+        <div
+          role="status"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2500,
+            display: 'grid',
+            placeItems: 'center',
+            background: 'var(--background)',
+            color: 'var(--text)',
+          }}
+        >
+          Dashboard đang tải...
+        </div>
+      )}>
+        <DashboardModal onClose={() => setDashboardOpen(false)} />
+      </Suspense>
+    )}
+    </>
   )
 }
 
