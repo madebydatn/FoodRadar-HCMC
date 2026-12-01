@@ -138,6 +138,13 @@ function App() {
   const [search, setSearch] = useState('')
   
   const [suggestions, setSuggestions] = useState([])
+
+  const suggestionDragRef = useRef({
+    isDown: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  })
   
   const [status, setStatus] = useState('open')
   const [selectedRestaurant, setSelectedRestaurant] = useState(null)
@@ -541,7 +548,49 @@ function App() {
                     Gợi ý khám phá
                   </div>
 
-                  <div className="suggestion-scroll">
+                  <div
+                    className="suggestion-scroll"
+                    onMouseDown={(e) => {
+                      if (e.button !== 0) return
+                  
+                      const drag = suggestionDragRef.current
+                      drag.isDown = true
+                      drag.startX = e.pageX
+                      drag.scrollLeft = e.currentTarget.scrollLeft
+                      drag.moved = false
+                    }}
+                    onMouseMove={(e) => {
+                      const drag = suggestionDragRef.current
+                      if (!drag.isDown) return
+                  
+                      const distance = e.pageX - drag.startX
+                  
+                      if (Math.abs(distance) > 5) {
+                        drag.moved = true
+                      }
+                  
+                      if (drag.moved) {
+                        e.preventDefault()
+                        e.currentTarget.scrollLeft =
+                          drag.scrollLeft - distance
+                      }
+                    }}
+                    onMouseUp={() => {
+                      suggestionDragRef.current.isDown = false
+                    }}
+                    onMouseLeave={() => {
+                      suggestionDragRef.current.isDown = false
+                    }}
+                    onClickCapture={(e) => {
+                      const drag = suggestionDragRef.current
+                  
+                      if (drag.moved) {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        drag.moved = false
+                      }
+                    }}
+                  >
                     {suggestions.map((keyword, index) => (
                       <button
                         key={`${keyword}-${index}`}
