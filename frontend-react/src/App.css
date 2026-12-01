@@ -1407,12 +1407,12 @@
     font-size: 16px !important;
   }
 
-  .restaurant-panel {
-    height: 560px;
-    min-height: 500px;
-    padding: 11px;
-    border-radius: 12px;
-  }
+   .restaurant-panel {
+     height: 700px;
+     min-height: 620px;
+     padding: 11px;
+     border-radius: 12px;
+   }
 
   .discovery-heading {
     margin-bottom: 9px;
