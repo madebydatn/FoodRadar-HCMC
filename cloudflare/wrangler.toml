@@ -4,6 +4,7 @@ compatibility_date = "2026-11-23"
 
 [vars]
 FRONTEND_ORIGINS = "https://madebydatn.github.io,http://localhost:5173"
+GEMINI_MODEL = "gemini-3.6-flash"
 
 [[d1_databases]]
 binding = "DB"
