@@ -87,48 +87,207 @@ function getRestaurantStatus(restaurant, now) {
     : 'closed'
 }
 
-function buildSuggestionTerms(restaurants) {
-  const counts = new Map()
 
-  restaurants.forEach((restaurant) => {
-    const values = [
-      ...(Array.isArray(restaurant.categories)
-        ? restaurant.categories
-        : []),
-      ...(Array.isArray(restaurant.cuisines)
-        ? restaurant.cuisines
-        : []),
-    ]
+const EARTH_RADIUS_KM = 6371
+const SUGGESTION_RADIUS_KM = 5
+const SUGGESTION_MOVE_THRESHOLD_KM = 1
 
-    // Không đếm trùng một từ khóa trong cùng một quán
+function getRestaurantCoordinates(restaurant) {
+  const latitude = Number(restaurant.latitude ?? restaurant.lat)
+  const longitude = Number(restaurant.longitude ?? restaurant.lng)
+
+  if (
+    !Number.isFinite(latitude) ||
+    !Number.isFinite(longitude) ||
+    latitude < -90 ||
+    latitude > 90 ||
+    longitude < -180 ||
+    longitude > 180
+  ) {
+    return null
+  }
+
+  return { latitude, longitude }
+}
+
+function getDistanceKm(from, to) {
+  const toRadians = (degrees) => (degrees * Math.PI) / 180
+
+  const latitudeDifference = toRadians(to.latitude - from.latitude)
+  const longitudeDifference = toRadians(to.longitude - from.longitude)
+
+  const a =
+    Math.sin(latitudeDifference / 2) ** 2 +
+    Math.cos(toRadians(from.latitude)) *
+      Math.cos(toRadians(to.latitude)) *
+      Math.sin(longitudeDifference / 2) ** 2
+
+  return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(a))
+}
+
+function getReviewCount(restaurant) {
+  const rawValue = restaurant.total_review ?? restaurant.review_count ?? 0
+  const parsed = Number(String(rawValue).replace(/[^\d]/g, ''))
+
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function getGeographicLabels(address) {
+  if (typeof address !== 'string' || !address.trim()) {
+    return []
+  }
+
+  const parts = address
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+
+  const labels = []
+
+  // Tên đường
+  const street = parts.find((part) =>
+    /\b(đường|đ\.|street|st\.|road|avenue|đại lộ)\b/i.test(part)
+  )
+
+  if (street) {
+    labels.push({
+      value: street,
+      type: 'street',
+    })
+  }
+
+  // Phường, xã, quận hoặc khu vực hành chính
+  parts.forEach((part) => {
+    if (
+      /\b(phường|p\.|quận|q\.|xã|thị trấn)\b/i.test(part) ||
+      /\b(tp\.?\s*thủ đức|thành phố thủ đức)\b/i.test(part)
+    ) {
+      labels.push({
+        value: part,
+        type: 'area',
+      })
+    }
+  })
+
+  return labels
+}
+
+function buildGeographicSuggestionTerms(restaurants, center, now) {
+  const groups = new Map()
+
+  const nearbyRestaurants = restaurants.filter((restaurant) => {
+    if (!center) return true
+
+    const coordinates = getRestaurantCoordinates(restaurant)
+
+    return (
+      coordinates &&
+      getDistanceKm(center, coordinates) <= SUGGESTION_RADIUS_KM
+    )
+  })
+
+  nearbyRestaurants.forEach((restaurant) => {
+    const labels = getGeographicLabels(restaurant.address)
+    const rating = Number(restaurant.rating)
+    const reviews = getReviewCount(restaurant)
+    const restaurantStatus = getRestaurantStatus(restaurant, now)
+
+    // Một quán chỉ đóng góp một lần cho mỗi nhóm địa lý
     const seen = new Set()
 
-    values.forEach((rawValue) => {
-      if (typeof rawValue !== 'string') return
+    labels.forEach(({ value, type }) => {
+      const normalized = value.trim().toLocaleLowerCase('vi')
+      const key = `${type}:${normalized}`
 
-      const value = rawValue.trim()
-      const key = value.toLocaleLowerCase('vi')
-
-      if (!key || seen.has(key)) return
-
+      if (!normalized || seen.has(key)) return
       seen.add(key)
 
-      const existing = counts.get(key)
-
-      if (existing) {
-        existing.count += 1
-      } else {
-        counts.set(key, {
-          value,
-          count: 1,
+      if (!groups.has(key)) {
+        groups.set(key, {
+          value: value.trim(),
+          type,
+          count: 0,
+          totalReviews: 0,
+          ratingPoints: 0,
+          ratingWeight: 0,
+          openCount: 0,
+          unknownCount: 0,
+          closedCount: 0,
         })
+      }
+
+      const group = groups.get(key)
+
+      group.count += 1
+      group.totalReviews += reviews
+
+      if (Number.isFinite(rating) && rating > 0 && rating <= 5) {
+        const weight = Math.max(reviews, 1)
+        group.ratingPoints += rating * weight
+        group.ratingWeight += weight
+      }
+
+      if (restaurantStatus === 'open') {
+        group.openCount += 1
+      } else if (restaurantStatus === 'closed') {
+        group.closedCount += 1
+      } else {
+        group.unknownCount += 1
       }
     })
   })
 
-  return [...counts.values()]
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 150)
+  const candidates = [...groups.values()]
+    .filter((item) => item.count >= 2)
+
+  if (candidates.length < 6) {
+    return []
+  }
+
+  const maxCount = Math.max(...candidates.map((item) => item.count), 1)
+  const maxReviews = Math.max(
+    ...candidates.map((item) => Math.log1p(item.totalReviews)),
+    1
+  )
+
+  return candidates
+    .map((item) => {
+      const averageRating = item.ratingWeight
+        ? item.ratingPoints / item.ratingWeight
+        : 0
+
+      // Không rõ trạng thái hoạt động được tính bằng 50% quán đang mở
+      const openRatio =
+        (item.openCount + item.unknownCount * 0.5) / item.count
+
+      const reviewScore =
+        (Math.log1p(item.totalReviews) / maxReviews) * 100
+
+      const ratingScore = (averageRating / 5) * 100
+
+      // Số quán trong cùng nhóm là chỉ số đại diện mật độ
+      const densityScore = (item.count / maxCount) * 100
+
+      const operatingScore = openRatio * 100
+
+      const score =
+        reviewScore * 0.3 +
+        ratingScore * 0.3 +
+        densityScore * 0.3 +
+        operatingScore * 0.1
+
+      return {
+        value: item.value,
+        type: item.type,
+        count: item.count,
+        totalReviews: item.totalReviews,
+        averageRating: Number(averageRating.toFixed(2)),
+        openRatio: Number(openRatio.toFixed(3)),
+        score: Number(score.toFixed(2)),
+      }
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 40)
 }
 
 function App() {
@@ -138,6 +297,8 @@ function App() {
   const [search, setSearch] = useState('')
   
   const [suggestions, setSuggestions] = useState([])
+  const [suggestionCenter, setSuggestionCenter] = useState(null)
+  const lastSuggestionCenterRef = useRef(null)
 
   const suggestionDragRef = useRef({
     isDown: false,
@@ -195,11 +356,41 @@ function App() {
 
   // Giữ callback ổn định để RestaurantMap không render thừa.
   const handleUserLocationChange = useCallback((location) => {
+    const nextLocation = {
+      latitude: Number(location.latitude),
+      longitude: Number(location.longitude),
+    }
+  
+    if (
+      !Number.isFinite(nextLocation.latitude) ||
+      !Number.isFinite(nextLocation.longitude)
+    ) {
+      return
+    }
+  
+    // Thời tiết vẫn cập nhật theo vị trí vừa nhận
     setWeatherLocation({
-      latitude: location.latitude,
-      longitude: location.longitude,
+      ...nextLocation,
       label: 'Vị trí của tôi',
     })
+  
+    const previousLocation = lastSuggestionCenterRef.current
+  
+    // Lần đầu lấy được vị trí: chuyển từ gợi ý toàn thành phố
+    // sang gợi ý quanh vị trí hiện tại
+    if (!previousLocation) {
+      lastSuggestionCenterRef.current = nextLocation
+      setSuggestionCenter(nextLocation)
+      return
+    }
+  
+    // Chỉ cập nhật gợi ý khi di chuyển từ 1 km trở lên
+    const distance = getDistanceKm(previousLocation, nextLocation)
+  
+    if (distance >= SUGGESTION_MOVE_THRESHOLD_KM) {
+      lastSuggestionCenterRef.current = nextLocation
+      setSuggestionCenter(nextLocation)
+    }
   }, [])
   
   // Chọn quán và tự cuộn lên bản đồ trên điện thoại
@@ -323,15 +514,33 @@ function App() {
       .finally(() => setLoading(false))
   }, [])
 
-  // Tạo gợi ý khám phá từ dữ liệu nhà hàng
+  // Tạo gợi ý khám phá theo khu vực
   useEffect(() => {
     if (!restaurants.length) return
   
     let cancelled = false
   
-    const terms = buildSuggestionTerms(restaurants)
+    const terms = buildGeographicSuggestionTerms(
+      restaurants,
+      suggestionCenter,
+      new Date()
+    )
   
-    getDiscoverySuggestions(terms)
+    if (terms.length < 6) {
+      setSuggestions([])
+      return
+    }
+  
+    // Chỉ dùng vùng tọa độ đã làm tròn để phân biệt cache.
+    // Không gửi tọa độ GPS chính xác lên Gemini.
+    const regionKey = suggestionCenter
+      ? [
+          suggestionCenter.latitude.toFixed(2),
+          suggestionCenter.longitude.toFixed(2),
+        ].join(':')
+      : 'hcmc-citywide'
+  
+    getDiscoverySuggestions(terms, regionKey)
       .then((result) => {
         if (!cancelled && result.length === 6) {
           setSuggestions(result)
@@ -344,7 +553,7 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [restaurants])
+  }, [restaurants, suggestionCenter])
   
   // Tính trạng thái từ giờ hoạt động, không dùng is_open của API
   const restaurantsWithStatus = useMemo(() => {
