@@ -265,9 +265,11 @@ function normalizeSuggestion(value) {
     .toLocaleLowerCase('vi')
 }
 
+
 async function handleDiscoverySuggestions(request, env) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
 
+  // Giữ nguyên giới hạn: 10 yêu cầu / 600 giây
   if (!(await rateLimit(env, `suggestions:${ip}`, 10, 600))) {
     return fail('Bạn đã yêu cầu gợi ý quá nhiều lần. Vui lòng thử lại sau.', 429)
   }
@@ -276,24 +278,48 @@ async function handleDiscoverySuggestions(request, env) {
   const inputTerms = body?.terms
 
   if (!Array.isArray(inputTerms)) {
-    return fail('Danh sách từ khóa không hợp lệ.')
+    return fail('Danh sách địa điểm không hợp lệ.')
   }
 
+  // Chỉ nhận dữ liệu tổng hợp hợp lệ từ frontend
   const terms = inputTerms
-    .filter(item =>
-      typeof item?.value === 'string' &&
-      item.value.trim().length > 0 &&
-      item.value.trim().length <= 60
-    )
-    .map(item => ({
+    .filter((item) => {
+      return (
+        typeof item?.value === 'string' &&
+        item.value.trim().length > 0 &&
+        item.value.trim().length <= 60 &&
+        ['street', 'area'].includes(item.type)
+      )
+    })
+    .map((item) => ({
       value: item.value.trim(),
-      count: Math.max(0, Number(item.count) || 0),
+      type: item.type,
+      count: Math.max(
+        0,
+        Math.min(100000, Number(item.count) || 0)
+      ),
+      totalReviews: Math.max(
+        0,
+        Math.min(1000000000, Number(item.totalReviews) || 0)
+      ),
+      averageRating: Math.max(
+        0,
+        Math.min(5, Number(item.averageRating) || 0)
+      ),
+      openRatio: Math.max(
+        0,
+        Math.min(1, Number(item.openRatio) || 0)
+      ),
+      score: Math.max(
+        0,
+        Math.min(100, Number(item.score) || 0)
+      ),
     }))
-    .slice(0, 150)
+    .slice(0, 40)
 
   const uniqueTerms = [
     ...new Map(
-      terms.map(item => [
+      terms.map((item) => [
         normalizeSuggestion(item.value),
         item,
       ])
@@ -301,13 +327,20 @@ async function handleDiscoverySuggestions(request, env) {
   ]
 
   if (uniqueTerms.length < 6) {
-    return fail('Cần ít nhất 6 từ khóa hợp lệ.')
+    return fail('Cần ít nhất 6 địa điểm hợp lệ.')
   }
 
-  const fallback = uniqueTerms
-    .sort((a, b) => b.count - a.count)
+  // Fallback khi Gemini lỗi hoặc chưa cấu hình API
+  const fallback = [...uniqueTerms]
+    .sort((a, b) => {
+      const scoreDifference = b.score - a.score
+
+      if (scoreDifference !== 0) return scoreDifference
+
+      return b.count - a.count
+    })
     .slice(0, 6)
-    .map(item => item.value)
+    .map((item) => item.value)
 
   if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
     return json({
@@ -323,18 +356,38 @@ async function handleDiscoverySuggestions(request, env) {
     const prompt = `
 Bạn là trợ lý khám phá nhà hàng tại TP.HCM.
 
-Hãy chọn chính xác 6 từ khóa từ danh sách được cung cấp.
+Nhiệm vụ:
+Chọn chính xác 6 địa điểm đáng khám phá nhất từ danh sách dữ liệu được cung cấp.
 
-Quy tắc:
-- Chỉ chọn từ khóa có trong danh sách.
-- Không tự tạo từ khóa mới.
-- Không chọn từ khóa trùng nhau.
-- Ưu tiên từ khóa có nhiều nhà hàng.
-- Đa dạng loại món ăn và trải nghiệm.
+Danh sách bao gồm:
+- street: tên đường
+- area: phường, quận hoặc khu vực
+
+Các chỉ số:
+- count: số lượng nhà hàng trong nhóm
+- totalReviews: tổng lượt đánh giá
+- averageRating: điểm đánh giá trung bình có trọng số lượt review
+- openRatio: tỷ lệ hoạt động, trong đó trạng thái chưa rõ được tính 50%
+- score: điểm tổng hợp từ 4 tiêu chí
+
+Trọng số điểm tổng hợp:
+- Lượt đánh giá: 30%
+- Chất lượng đánh giá: 30%
+- Mật độ nhà hàng: 30%
+- Tình trạng hoạt động: 10%
+
+Quy tắc lựa chọn:
+- Chỉ chọn địa điểm có trong danh sách.
+- Không tự tạo hoặc sửa tên địa điểm.
+- Không chọn trùng tên.
+- Ưu tiên score cao.
+- Cân nhắc cả đường phố và khu vực.
+- Nếu các lựa chọn có điểm gần nhau, ưu tiên danh sách đa dạng giữa street và area.
+- Không cần giải thích.
 - Chỉ trả về JSON theo cấu trúc:
-{"suggestions":["từ khóa 1","từ khóa 2","từ khóa 3","từ khóa 4","từ khóa 5","từ khóa 6"]}
+{"suggestions":["địa điểm 1","địa điểm 2","địa điểm 3","địa điểm 4","địa điểm 5","địa điểm 6"]}
 
-Danh sách:
+Dữ liệu:
 ${JSON.stringify(uniqueTerms)}
 `
 
@@ -375,19 +428,20 @@ ${JSON.stringify(uniqueTerms)}
     }
 
     const result = await response.json()
-    const text = result?.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || '')
+    const responseText = result?.candidates?.[0]?.content?.parts
+      ?.map((part) => part.text || '')
       .join('')
 
-    const parsed = JSON.parse(text || '{}')
+    const parsed = JSON.parse(responseText || '{}')
     const selected = parsed?.suggestions
 
     if (!Array.isArray(selected) || selected.length !== 6) {
       throw new Error('Gemini trả kết quả không hợp lệ.')
     }
 
+    // Chỉ chấp nhận đúng tên trong danh sách frontend gửi lên
     const allowed = new Map(
-      uniqueTerms.map(item => [
+      uniqueTerms.map((item) => [
         normalizeSuggestion(item.value),
         item.value,
       ])
@@ -400,7 +454,7 @@ ${JSON.stringify(uniqueTerms)}
       const normalized = normalizeSuggestion(value)
 
       if (!allowed.has(normalized) || seen.has(normalized)) {
-        throw new Error('Gemini trả từ khóa ngoài danh sách hoặc bị trùng.')
+        throw new Error('Gemini trả địa điểm ngoài danh sách hoặc bị trùng.')
       }
 
       seen.add(normalized)
