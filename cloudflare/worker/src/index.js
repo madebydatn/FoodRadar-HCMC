@@ -258,6 +258,171 @@ async function rateLimit(env, key, limit = 10, windowSeconds = 60) {
   return Number(row?.attempts || 0) <= limit
 }
 
+
+function normalizeSuggestion(value) {
+  return String(value || '')
+    .trim()
+    .toLocaleLowerCase('vi')
+}
+
+async function handleDiscoverySuggestions(request, env) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'unknown'
+
+  if (!(await rateLimit(env, `suggestions:${ip}`, 10, 600))) {
+    return fail('Bạn đã yêu cầu gợi ý quá nhiều lần. Vui lòng thử lại sau.', 429)
+  }
+
+  const body = await readJson(request)
+  const inputTerms = body?.terms
+
+  if (!Array.isArray(inputTerms)) {
+    return fail('Danh sách từ khóa không hợp lệ.')
+  }
+
+  const terms = inputTerms
+    .filter(item =>
+      typeof item?.value === 'string' &&
+      item.value.trim().length > 0 &&
+      item.value.trim().length <= 60
+    )
+    .map(item => ({
+      value: item.value.trim(),
+      count: Math.max(0, Number(item.count) || 0),
+    }))
+    .slice(0, 150)
+
+  const uniqueTerms = [
+    ...new Map(
+      terms.map(item => [
+        normalizeSuggestion(item.value),
+        item,
+      ])
+    ).values(),
+  ]
+
+  if (uniqueTerms.length < 6) {
+    return fail('Cần ít nhất 6 từ khóa hợp lệ.')
+  }
+
+  const fallback = uniqueTerms
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6)
+    .map(item => item.value)
+
+  if (!env.GEMINI_API_KEY || !env.GEMINI_MODEL) {
+    return json({
+      suggestions: fallback,
+      source: 'fallback',
+    })
+  }
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 15000)
+
+  try {
+    const prompt = `
+Bạn là trợ lý khám phá nhà hàng tại TP.HCM.
+
+Hãy chọn chính xác 6 từ khóa từ danh sách được cung cấp.
+
+Quy tắc:
+- Chỉ chọn từ khóa có trong danh sách.
+- Không tự tạo từ khóa mới.
+- Không chọn từ khóa trùng nhau.
+- Ưu tiên từ khóa có nhiều nhà hàng.
+- Đa dạng loại món ăn và trải nghiệm.
+- Chỉ trả về JSON theo cấu trúc:
+{"suggestions":["từ khóa 1","từ khóa 2","từ khóa 3","từ khóa 4","từ khóa 5","từ khóa 6"]}
+
+Danh sách:
+${JSON.stringify(uniqueTerms)}
+`
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.GEMINI_MODEL)}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': env.GEMINI_API_KEY,
+        },
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [{ text: prompt }],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                suggestions: {
+                  type: 'ARRAY',
+                  items: { type: 'STRING' },
+                },
+              },
+              required: ['suggestions'],
+            },
+          },
+        }),
+        signal: controller.signal,
+      }
+    )
+
+    if (!response.ok) {
+      throw new Error(`Gemini API HTTP ${response.status}`)
+    }
+
+    const result = await response.json()
+    const text = result?.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || '')
+      .join('')
+
+    const parsed = JSON.parse(text || '{}')
+    const selected = parsed?.suggestions
+
+    if (!Array.isArray(selected) || selected.length !== 6) {
+      throw new Error('Gemini trả kết quả không hợp lệ.')
+    }
+
+    const allowed = new Map(
+      uniqueTerms.map(item => [
+        normalizeSuggestion(item.value),
+        item.value,
+      ])
+    )
+
+    const validated = []
+    const seen = new Set()
+
+    for (const value of selected) {
+      const normalized = normalizeSuggestion(value)
+
+      if (!allowed.has(normalized) || seen.has(normalized)) {
+        throw new Error('Gemini trả từ khóa ngoài danh sách hoặc bị trùng.')
+      }
+
+      seen.add(normalized)
+      validated.push(allowed.get(normalized))
+    }
+
+    return json({
+      suggestions: validated,
+      source: 'gemini',
+    })
+  } catch (error) {
+    console.error('Gemini suggestions error:', error.message)
+
+    return json({
+      suggestions: fallback,
+      source: 'fallback',
+    })
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
 async function createSession(env, user, request) {
   const tokenBytes = crypto.getRandomValues(new Uint8Array(32))
   const token = bytesToBase64Url(tokenBytes)
@@ -1138,6 +1303,11 @@ export default {
         response = await handleRegister(request, env)
       } else if (method === 'POST' && path === '/api/auth/login') {
         response = await handleLogin(request, env)
+      } else if (
+        method === 'POST' &&
+        path === '/api/discovery/suggestions'
+      ) {
+        response = await handleDiscoverySuggestions(request, env)
       } else {
         const authResult = await requireAuth(request, env)
         if (authResult.response) response = authResult.response
