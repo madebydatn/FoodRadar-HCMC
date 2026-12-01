@@ -132,6 +132,7 @@ function getReviewCount(restaurant) {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
+
 function getGeographicLabels(address) {
   if (typeof address !== 'string' || !address.trim()) {
     return []
@@ -143,29 +144,63 @@ function getGeographicLabels(address) {
     .filter(Boolean)
 
   const labels = []
+  const seen = new Set()
 
-  // Tên đường
-  const street = parts.find((part) =>
-    /(đường|đ\.|street|st\.|road|avenue|đại lộ)/i.test(part)
-  )
+  const administrativePattern =
+    /^(?:p\.|phường\b|q\.|quận\b|tp\.?\s|thành phố\b|tỉnh\b|huyện\b|thị xã\b|xã\b)/i
 
-  if (street) {
-    labels.push({
-      value: street,
-      type: 'street',
-    })
+  const streetPattern =
+    /^(?:đường|đ\.|đại lộ|phố|street|st\.|road|avenue)\s*/i
+
+  const areaPattern =
+    /^(?:xóm|khu phố|khu dân cư|khu đô thị|khu|cư xá|chợ|hồ|công viên|phố đi bộ|làng|ấp|thôn|bến|cầu|bãi biển|đảo)\s*/i
+
+  function addLabel(value, type) {
+    const cleaned = value.trim()
+
+    if (!cleaned) return
+
+    const key = `${type}:${cleaned.toLocaleLowerCase('vi')}`
+
+    if (seen.has(key)) return
+
+    seen.add(key)
+    labels.push({ value: cleaned, type })
   }
 
-  // Phường, xã, quận hoặc khu vực hành chính
-  parts.forEach((part) => {
-    if (
-      /(phường|p\.|quận|q\.|xã|thị trấn)/i.test(part) ||
-      /\b(tp\.?\s*thủ đức|thành phố thủ đức)\b/i.test(part)
-    ) {
-      labels.push({
-        value: part,
-        type: 'area',
-      })
+  parts.forEach((part, index) => {
+    // Không đưa thông tin hành chính vào chip khám phá
+    if (administrativePattern.test(part)) return
+
+    // Nhận diện tên đường có tiền tố
+    if (streetPattern.test(part)) {
+      addLabel(part.replace(streetPattern, ''), 'street')
+      return
+    }
+
+    // Nhận diện địa danh có tiền tố đặc trưng
+    if (areaPattern.test(part)) {
+      addLabel(part, 'area')
+      return
+    }
+
+    // Phân tích thành phần địa chỉ đầu tiên,
+    // loại bỏ số nhà trước khi nhận diện tên địa danh
+    if (index === 0) {
+      const locationName = part
+        .replace(
+          /^(?:số\s*)?\d+[a-z]?(?:\s*[/-]\s*\d+[a-z]?)?\s*/i,
+          ''
+        )
+        .trim()
+
+      if (!locationName) return
+
+      if (areaPattern.test(locationName)) {
+        addLabel(locationName, 'area')
+      } else {
+        addLabel(locationName, 'street')
+      }
     }
   })
 
