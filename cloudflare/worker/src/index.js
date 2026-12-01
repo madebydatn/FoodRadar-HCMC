@@ -361,7 +361,13 @@ Chọn chính xác 6 địa điểm đáng khám phá nhất từ danh sách d�
 
 Danh sách bao gồm:
 - street: tên đường
-- area: phường, quận hoặc khu vực
+- area: địa danh, khu dân cư hoặc địa điểm có tên riêng,
+  ví dụ Xóm Chiếu.
+
+Lưu ý:
+- Không xem phường, quận, huyện, thành phố là ứng viên.
+- Không tự suy diễn địa danh từ thông tin hành chính.
+- Chỉ lựa chọn tên địa điểm được cung cấp.
 
 Các chỉ số:
 - count: số lượng nhà hàng trong nhóm
