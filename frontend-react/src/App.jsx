@@ -91,6 +91,17 @@ function App() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  
+  // Danh sách từ khóa gợi ý (dữ liệu thử nghiệm ở bước đầu)
+  const [suggestions, setSuggestions] = useState([
+    'Cơm tấm',
+    'Bún bò',
+    'Phở',
+    'Bánh mì',
+    'Trà sữa',
+    'Lẩu',
+  ])
+  
   const [status, setStatus] = useState('open')
   const [selectedRestaurant, setSelectedRestaurant] = useState(null)
   const [currentTime, setCurrentTime] = useState(new Date())
@@ -462,6 +473,29 @@ function App() {
                 )}
               </div>
 
+              {/* AI SEARCH SUGGESTIONS */}
+              {suggestions.length > 0 && (
+                <div className="suggestion-section">
+                  <div className="suggestion-label">
+                    <span>✦</span>
+                    Gợi ý khám phá
+                  </div>
+
+                  <div className="suggestion-scroll">
+                    {suggestions.map((keyword, index) => (
+                      <button
+                        key={`${keyword}-${index}`}
+                        type="button"
+                        className="suggestion-chip"
+                        onClick={() => setSearch(keyword)}
+                      >
+                        {keyword}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
               <div className="filter-buttons">
                 <button
                   className={status === 'all' ? 'active' : ''}
