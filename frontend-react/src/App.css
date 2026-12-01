@@ -3513,6 +3513,84 @@
   border-top-color: #1e293b;
 }
 
+/* ========================================
+   AI SEARCH SUGGESTIONS
+   Horizontal scrolling keyword chips
+======================================== */
+
+.suggestion-section {
+  min-width: 0;
+  margin-top: 9px;
+  margin-bottom: 4px;
+}
+
+.suggestion-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.suggestion-label span {
+  color: var(--primary);
+  font-size: 14px;
+}
+
+.suggestion-scroll {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 1px 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.suggestion-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.suggestion-chip {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.15s ease;
+}
+
+.suggestion-chip:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.suggestion-chip:active {
+  transform: scale(0.96);
+}
+
+.suggestion-chip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
 
 
 
