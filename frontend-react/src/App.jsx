@@ -1,6 +1,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getRestaurants } from './services/restaurantService'
+import { getDiscoverySuggestions } from './services/discoverySuggestionService'
 import RestaurantMap from './features/map/RestaurantMap'
 import { MileageHeader } from './features/mileage/MileageProvider'
 import './App.css'
@@ -86,21 +87,57 @@ function getRestaurantStatus(restaurant, now) {
     : 'closed'
 }
 
+function buildSuggestionTerms(restaurants) {
+  const counts = new Map()
+
+  restaurants.forEach((restaurant) => {
+    const values = [
+      ...(Array.isArray(restaurant.categories)
+        ? restaurant.categories
+        : []),
+      ...(Array.isArray(restaurant.cuisines)
+        ? restaurant.cuisines
+        : []),
+    ]
+
+    // Không đếm trùng một từ khóa trong cùng một quán
+    const seen = new Set()
+
+    values.forEach((rawValue) => {
+      if (typeof rawValue !== 'string') return
+
+      const value = rawValue.trim()
+      const key = value.toLocaleLowerCase('vi')
+
+      if (!key || seen.has(key)) return
+
+      seen.add(key)
+
+      const existing = counts.get(key)
+
+      if (existing) {
+        existing.count += 1
+      } else {
+        counts.set(key, {
+          value,
+          count: 1,
+        })
+      }
+    })
+  })
+
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 150)
+}
+
 function App() {
   const [restaurants, setRestaurants] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   
-  // Danh sách từ khóa gợi ý (dữ liệu thử nghiệm ở bước đầu)
-  const [suggestions, setSuggestions] = useState([
-    'Cơm tấm',
-    'Bún bò',
-    'Phở',
-    'Bánh mì',
-    'Trà sữa',
-    'Lẩu',
-  ])
+  const [suggestions, setSuggestions] = useState([])
   
   const [status, setStatus] = useState('open')
   const [selectedRestaurant, setSelectedRestaurant] = useState(null)
@@ -279,6 +316,29 @@ function App() {
       .finally(() => setLoading(false))
   }, [])
 
+  // Tạo gợi ý khám phá từ dữ liệu nhà hàng
+  useEffect(() => {
+    if (!restaurants.length) return
+  
+    let cancelled = false
+  
+    const terms = buildSuggestionTerms(restaurants)
+  
+    getDiscoverySuggestions(terms)
+      .then((result) => {
+        if (!cancelled && result.length === 6) {
+          setSuggestions(result)
+        }
+      })
+      .catch((error) => {
+        console.error('Không tải được gợi ý khám phá:', error)
+      })
+  
+    return () => {
+      cancelled = true
+    }
+  }, [restaurants])
+  
   // Tính trạng thái từ giờ hoạt động, không dùng is_open của API
   const restaurantsWithStatus = useMemo(() => {
     return restaurants.map((item) => ({
