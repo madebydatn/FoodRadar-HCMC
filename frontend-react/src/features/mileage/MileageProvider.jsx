@@ -1395,6 +1395,49 @@ function MileagePanel({ onClose }) {
                   </div>
                 )}
 
+                <div className="mileage-history-income">
+                  <div>
+                    <span>Số đơn hàng</span>
+                    <strong>{historyOrderTotals.count}</strong>
+                  </div>
+
+                  <div>
+                    <span>Cước chuyến</span>
+                    <strong>{formatVnd(historyOrderTotals.fare)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Thưởng</span>
+                    <strong>{formatVnd(historyOrderTotals.bonus)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Típ</span>
+                    <strong>{formatVnd(historyOrderTotals.tip)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Tổng thu nhập</span>
+                    <strong>{formatVnd(historyOrderTotals.income)}</strong>
+                  </div>
+
+                  <div>
+                    <span>Chi phí nhiên liệu</span>
+                    <strong>{formatVnd(historyFuelCost)}</strong>
+                  </div>
+
+                  <div className="mileage-history-net">
+                    <span>Tổng thực nhận</span>
+                    <strong>
+                      {formatVnd(historyOrderTotals.income - historyFuelCost)}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="mileage-income-scroll-note">
+                  ← Vuốt ngang để xem thêm các khoản thu nhập →
+                </div>
+
                 <div className="mileage-history-orders">
                   <h4>Danh sách đơn hàng</h4>
 
@@ -1436,47 +1479,6 @@ function MileagePanel({ onClose }) {
                       ))}
                     </div>
                   )}
-                </div>
-                <div className="mileage-history-income">
-                  <div>
-                    <span>Số đơn hàng</span>
-                    <strong>{historyOrderTotals.count}</strong>
-                  </div>
-
-                  <div>
-                    <span>Cước chuyến</span>
-                    <strong>{formatVnd(historyOrderTotals.fare)}</strong>
-                  </div>
-
-                  <div>
-                    <span>Thưởng</span>
-                    <strong>{formatVnd(historyOrderTotals.bonus)}</strong>
-                  </div>
-
-                  <div>
-                    <span>Típ</span>
-                    <strong>{formatVnd(historyOrderTotals.tip)}</strong>
-                  </div>
-
-                  <div>
-                    <span>Tổng thu nhập</span>
-                    <strong>{formatVnd(historyOrderTotals.income)}</strong>
-                  </div>
-
-                  <div>
-                    <span>Chi phí nhiên liệu</span>
-                    <strong>{formatVnd(historyFuelCost)}</strong>
-                  </div>
-
-                  <div className="mileage-history-net">
-                    <span>Tổng thực nhận</span>
-                    <strong>
-                      {formatVnd(historyOrderTotals.income - historyFuelCost)}
-                    </strong>
-                  </div>
-                </div>
-                <div className="mileage-income-scroll-note">
-                  ← Vuốt ngang để xem thêm các khoản thu nhập →
                 </div>
               </div>
             )}
