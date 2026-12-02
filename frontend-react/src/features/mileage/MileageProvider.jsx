@@ -1360,7 +1360,7 @@ function MileagePanel({ onClose }) {
                     className="mileage-secondary-button"
                     onClick={handleBackToHistory}
                   >
-                    ← Quay lại lịch sử
+                    Quay lại
                   </button>
 
                   <strong>Chi tiết đơn hàng</strong>
