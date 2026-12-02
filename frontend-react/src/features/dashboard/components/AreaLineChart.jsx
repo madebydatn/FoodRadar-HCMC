@@ -25,9 +25,39 @@ function ChartTooltip({ active, payload, label, unit }) {
       {payload.map((item) => (
         <div key={item.dataKey} style={{ color: item.color }}>
           {item.name}: {formatValue(item.value, item.payload?.[`${item.dataKey}_unit`] || unit)}
+          {item.payload?.[`${item.dataKey}_incomplete`] ? ' · Dữ liệu chưa đầy đủ' : ''}
         </div>
       ))}
     </div>
+  )
+}
+
+function QualityLineShape({ points = [], qualityKey, stroke, strokeWidth }) {
+  return (
+    <g>
+      {points.slice(1).map((point, index) => {
+        const previous = points[index]
+        if (
+          !Number.isFinite(previous.x) ||
+          !Number.isFinite(previous.y) ||
+          !Number.isFinite(point.x) ||
+          !Number.isFinite(point.y)
+        ) {
+          return null
+        }
+
+        const incomplete = previous.payload?.[qualityKey] || point.payload?.[qualityKey]
+        return (
+          <path
+            key={`${previous.x}-${point.x}`}
+            d={`M${previous.x},${previous.y}L${point.x},${point.y}`}
+            fill="none"
+            stroke={incomplete ? '#dc2626' : stroke}
+            strokeWidth={strokeWidth}
+          />
+        )
+      })}
+    </g>
   )
 }
 
@@ -102,7 +132,24 @@ export default function AreaLineChart({
                     name={item.label}
                     stroke={item.color}
                     strokeWidth={2.5}
-                    dot={false}
+                    shape={item.qualityKey
+                      ? (props) => (
+                        <QualityLineShape
+                          {...props}
+                          qualityKey={item.qualityKey}
+                        />
+                      )
+                      : undefined}
+                    dot={item.qualityKey
+                      ? (props) => (
+                        <circle
+                          cx={props.cx}
+                          cy={props.cy}
+                          r={3}
+                          fill={props.payload?.[item.qualityKey] ? '#dc2626' : item.color}
+                        />
+                      )
+                      : { r: 3, fill: item.color, stroke: item.color, strokeWidth: 0 }}
                     activeDot={{ r: 5, strokeWidth: 0 }}
                     connectNulls={false}
                     isAnimationActive={false}

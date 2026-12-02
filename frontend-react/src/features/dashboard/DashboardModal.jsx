@@ -133,7 +133,7 @@ function MetricCard({ label, value, unit, hint, coverage, showCoverage = false, 
       {unit && <small>{unit}</small>}
       {showCoverage && (
         <small className="dashboard-metric-coverage">
-          Coverage: {formatCoverage(coverage)}
+          Coverage: {formatCoverage(coverage).replace(' · ', '\n')}
         </small>
       )}
       {hint && <p>{hint}</p>}
@@ -485,13 +485,33 @@ export default function DashboardModal({ onClose }) {
                       />
                     </div>
                     <AreaLineChart
-                      data={data.daily || []}
+                      data={(data.daily || []).map((day) => {
+                        const metric = day.income_after_fuel_per_km
+                        const coverage = day.income_after_fuel_per_km_coverage
+                        const eligibleShifts = coverage?.eligible_shifts ?? day.completed_shifts ?? 0
+                        const hasCompleteCoverage = Number.isSafeInteger(coverage?.valid_shifts) &&
+                          Number.isSafeInteger(coverage?.eligible_shifts) &&
+                          coverage.valid_shifts === coverage.eligible_shifts
+                        const incomplete = eligibleShifts > 0 &&
+                          (metric === null || metric === undefined || !hasCompleteCoverage)
+
+                        return {
+                          ...day,
+                          income_after_fuel_per_km: incomplete ? 0 : metric ?? 0,
+                          income_after_fuel_per_km_incomplete: incomplete,
+                        }
+                      })}
                       xKey="date"
                       formatX={formatDate}
                       type="line"
                       unit="VND/km"
                       series={[
-                        { key: 'income_after_fuel_per_km', label: 'Sau xăng/km', color: CHART_COLORS.afterFuel },
+                        {
+                          key: 'income_after_fuel_per_km',
+                          label: 'Sau xăng/km',
+                          color: CHART_COLORS.afterFuel,
+                          qualityKey: 'income_after_fuel_per_km_incomplete',
+                        },
                       ]}
                     />
                   </>
