@@ -43,6 +43,67 @@ function formatPercent(value) {
   return `${prefix}${Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
 }
 
+function formatCoverage(coverage) {
+  if (
+    !coverage ||
+    !Number.isSafeInteger(coverage.valid_shifts) ||
+    !Number.isSafeInteger(coverage.eligible_shifts) ||
+    !Number.isSafeInteger(coverage.missing_shifts) ||
+    coverage.valid_shifts < 0 ||
+    coverage.eligible_shifts < 0 ||
+    coverage.missing_shifts < 0
+  ) {
+    return 'Chưa có thông tin Coverage'
+  }
+
+  const shifts = `${coverage.valid_shifts}/${coverage.eligible_shifts} ca`
+  if (coverage.coverage_percent === null) {
+    return `${shifts} · Chưa đủ dữ liệu`
+  }
+  if (typeof coverage.coverage_percent !== 'number' || !Number.isFinite(coverage.coverage_percent)) {
+    return 'Chưa có thông tin Coverage'
+  }
+
+  const percent = coverage.coverage_percent.toLocaleString('vi-VN', {
+    maximumFractionDigits: 1,
+  })
+  return `${shifts} · ${percent}% dữ liệu`
+}
+
+function hasCoverageDenominator(coverage) {
+  return Number.isSafeInteger(coverage?.valid_shifts) &&
+    Number.isSafeInteger(coverage?.eligible_shifts) &&
+    coverage.eligible_shifts > 0 &&
+    coverage.valid_shifts >= 0 &&
+    coverage.valid_shifts <= coverage.eligible_shifts
+}
+
+function hasSameCoverage(current, previous) {
+  if (!hasCoverageDenominator(current) || !hasCoverageDenominator(previous)) {
+    return false
+  }
+  return BigInt(current.valid_shifts) * BigInt(previous.eligible_shifts) ===
+    BigInt(previous.valid_shifts) * BigInt(current.eligible_shifts)
+}
+
+function formatFuelComparisonPercent(comparison) {
+  if (!hasCoverageDenominator(comparison?.current_coverage) ||
+    !hasCoverageDenominator(comparison?.previous_coverage)) {
+    return 'Chưa đủ dữ liệu để so sánh %'
+  }
+  if (!hasSameCoverage(comparison.current_coverage, comparison.previous_coverage)) {
+    return 'Không so sánh % do Coverage khác nhau'
+  }
+  if (
+    !Number.isFinite(comparison.current) ||
+    !Number.isFinite(comparison.previous) ||
+    !Number.isFinite(comparison.change_percent)
+  ) {
+    return 'Chưa đủ dữ liệu để so sánh %'
+  }
+  return formatPercent(comparison.change_percent)
+}
+
 function formatDate(value) {
   if (!value) return '—'
   const date = new Date(`${value}T00:00:00+07:00`)
@@ -64,12 +125,17 @@ function formatDateTime(value) {
   })
 }
 
-function MetricCard({ label, value, unit, hint, prominent = false }) {
+function MetricCard({ label, value, unit, hint, coverage, showCoverage = false, prominent = false }) {
   return (
     <article className={`dashboard-metric-card${prominent ? ' is-prominent' : ''}`}>
       <span>{label}</span>
       <strong>{value}</strong>
       {unit && <small>{unit}</small>}
+      {showCoverage && (
+        <small className="dashboard-metric-coverage">
+          Coverage: {formatCoverage(coverage)}
+        </small>
+      )}
       {hint && <p>{hint}</p>}
     </article>
   )
@@ -216,7 +282,7 @@ export default function DashboardModal({ onClose }) {
               <h1 id="dashboard-title">Dashboard tài xế</h1>
               <p>Số liệu thu nhập đã ghi nhận và hoạt động</p>
             </div>
-            <button type="button" className="dashboard-close" onClick={onClose} aria-label="Đóng Dashboard">×</button>
+            <button type="button" className="mileage-close-button" onClick={onClose} aria-label="Đóng Dashboard">×</button>
           </header>
 
           <div className="dashboard-period-filter" aria-label="Khoảng thời gian">
@@ -265,15 +331,43 @@ export default function DashboardModal({ onClose }) {
                             : 'Từ snapshot đã chốt trong ca.'}
                       />
                       <MetricCard label="Quãng đường đã biết" value={`${formatNumber(data.period_summary?.distance_km)} km`} />
-                      <MetricCard label="Ca hoàn tất" value={formatNumber(data.period_summary?.completed_shifts, 0)} />
-                      <MetricCard label="Đơn đã ghi nhận" value={formatNumber(data.period_summary?.total_orders, 0)} />
+                      <MetricCard
+                        label="Số đơn / Số ca"
+                        value={`${formatNumber(data.period_summary?.total_orders, 0)} / ${formatNumber(data.period_summary?.completed_shifts, 0)}`}
+                        hint="Đơn đã ghi nhận / ca hoàn tất"
+                      />
                     </div>
                     <DataQualityNotice data={data} />
                     <div className="dashboard-comparison">
                       <span>So với kỳ trước</span>
-                      <strong>Thu nhập đã ghi nhận: {formatPercent(data.comparison?.total_income?.change_percent)}</strong>
-                      <strong>Chi phí xăng: {formatPercent(data.comparison?.fuel_cost?.change_percent)}</strong>
-                      <strong>Sau xăng: {formatPercent(data.comparison?.income_after_fuel?.change_percent)}</strong>
+                      <div className="dashboard-comparison-row">
+                        <strong>Thu nhập đã ghi nhận</strong>
+                        <span>
+                          Kỳ này: {formatCurrency(data.comparison?.total_income?.current)}
+                          {' · '}Kỳ trước: {formatCurrency(data.comparison?.total_income?.previous)}
+                          {' · '}{formatPercent(data.comparison?.total_income?.change_percent)}
+                        </span>
+                      </div>
+                      <div className="dashboard-comparison-row">
+                        <strong>Chi phí xăng</strong>
+                        <span>
+                          Kỳ này: {formatCurrency(data.comparison?.fuel_cost?.current)}
+                          {' · '}Kỳ trước: {formatCurrency(data.comparison?.fuel_cost?.previous)}
+                          {' · '}{formatFuelComparisonPercent(data.comparison?.fuel_cost)}
+                        </span>
+                        <small>
+                          Coverage kỳ này: {formatCoverage(data.comparison?.fuel_cost?.current_coverage)}
+                          {' · '}kỳ trước: {formatCoverage(data.comparison?.fuel_cost?.previous_coverage)}
+                        </small>
+                      </div>
+                      <div className="dashboard-comparison-row">
+                        <strong>Sau xăng</strong>
+                        <span>
+                          Kỳ này: {formatCurrency(data.comparison?.income_after_fuel?.current)}
+                          {' · '}Kỳ trước: {formatCurrency(data.comparison?.income_after_fuel?.previous)}
+                          {' · '}{formatPercent(data.comparison?.income_after_fuel?.change_percent)}
+                        </span>
+                      </div>
                     </div>
                   </>
                 )}
@@ -328,9 +422,9 @@ export default function DashboardModal({ onClose }) {
                           formatX={formatDate}
                           unit="VND"
                           series={[
-                            { key: 'total_income', label: 'Thu nhập đã ghi nhận', color: CHART_COLORS.income },
-                            { key: 'fuel_cost', label: 'Chi phí xăng đã biết', color: CHART_COLORS.fuel },
-                            { key: 'income_after_fuel', label: 'Sau xăng · coverage đủ', color: CHART_COLORS.afterFuel },
+                            { key: 'total_income', label: 'Thu nhập', color: CHART_COLORS.income },
+                            { key: 'fuel_cost', label: 'Xăng', color: CHART_COLORS.fuel },
+                            { key: 'income_after_fuel', label: 'Sau xăng', color: CHART_COLORS.afterFuel },
                           ]}
                         />
                       )
@@ -354,11 +448,41 @@ export default function DashboardModal({ onClose }) {
                 {(data) => (
                   <>
                     <div className="dashboard-metrics-grid dashboard-efficiency-grid">
-                      <MetricCard label="Thu nhập / km" value={formatNumber(data.efficiency?.income_per_km?.value, 0)} unit="VND/km" />
-                      <MetricCard label="Xăng / km" value={formatNumber(data.efficiency?.fuel_cost_per_km?.value, 0)} unit="VND/km" />
-                      <MetricCard label="Sau xăng / km" value={formatNumber(data.efficiency?.after_fuel_per_km?.value, 0)} unit="VND/km" />
-                      <MetricCard label="Tiêu hao" value={formatNumber(data.efficiency?.fuel_economy?.value, 2)} unit="km/lít" />
-                      <MetricCard label="Xăng / ca" value={formatCurrency(data.efficiency?.fuel_cost_per_shift?.value)} unit="VND/ca" />
+                      <MetricCard
+                        label="Thu nhập / km"
+                        value={formatNumber(data.efficiency?.income_per_km?.value, 0)}
+                        unit="VND/km"
+                        coverage={data.efficiency?.income_per_km?.coverage}
+                        showCoverage
+                      />
+                      <MetricCard
+                        label="Xăng / km"
+                        value={formatNumber(data.efficiency?.fuel_cost_per_km?.value, 0)}
+                        unit="VND/km"
+                        coverage={data.efficiency?.fuel_cost_per_km?.coverage}
+                        showCoverage
+                      />
+                      <MetricCard
+                        label="Sau xăng / km"
+                        value={formatNumber(data.efficiency?.after_fuel_per_km?.value, 0)}
+                        unit="VND/km"
+                        coverage={data.efficiency?.after_fuel_per_km?.coverage}
+                        showCoverage
+                      />
+                      <MetricCard
+                        label="Tiêu hao"
+                        value={formatNumber(data.efficiency?.fuel_economy?.value, 2)}
+                        unit="km/lít"
+                        coverage={data.efficiency?.fuel_economy?.coverage}
+                        showCoverage
+                      />
+                      <MetricCard
+                        label="Xăng / ca"
+                        value={formatCurrency(data.efficiency?.fuel_cost_per_shift?.value)}
+                        unit="VND/ca"
+                        coverage={data.efficiency?.fuel_cost_per_shift?.coverage}
+                        showCoverage
+                      />
                     </div>
                     <AreaLineChart
                       data={data.daily || []}
@@ -367,7 +491,7 @@ export default function DashboardModal({ onClose }) {
                       type="line"
                       unit="VND/km"
                       series={[
-                        { key: 'income_after_fuel_per_km', label: 'Thu nhập sau xăng / km', color: CHART_COLORS.afterFuel },
+                        { key: 'income_after_fuel_per_km', label: 'Sau xăng/km', color: CHART_COLORS.afterFuel },
                       ]}
                     />
                   </>
@@ -382,10 +506,6 @@ export default function DashboardModal({ onClose }) {
               >
                 {(data) => (
                   <>
-                    <p className="dashboard-disclaimer">
-                      Đây là lượt ghi nhận vị trí, không phải số đơn được phân phối hoặc hoàn thành,
-                      doanh thu hay thời gian chờ.
-                    </p>
                     <div className="dashboard-metrics-grid dashboard-demand-kpis">
                       <MetricCard label="Lượt ghi nhận" value={formatNumber(data.summary?.total_reports, 0)} />
                       <MetricCard label="Trung bình / ngày" value={formatNumber(data.summary?.avg_reports_per_day, 2)} />

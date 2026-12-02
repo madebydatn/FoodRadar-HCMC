@@ -461,7 +461,11 @@ export async function handleDashboardSummary(env, user, period) {
         to: ranges.previous.to,
       },
       total_income: compareMetric(current.total_income, previous.total_income),
-      fuel_cost: compareMetric(current.fuel_cost, previous.fuel_cost),
+      fuel_cost: {
+        ...compareMetric(current.fuel_cost, previous.fuel_cost),
+        current_coverage: current.fuel_coverage,
+        previous_coverage: previous.fuel_coverage,
+      },
       income_after_fuel: compareMetric(current.income_after_fuel, previous.income_after_fuel),
     },
     daily: summarizeDaily(currentRows, ranges.daily),

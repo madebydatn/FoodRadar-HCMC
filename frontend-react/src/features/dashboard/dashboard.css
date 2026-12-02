@@ -54,19 +54,6 @@
   letter-spacing: 0.1em;
 }
 
-.dashboard-close {
-  flex: 0 0 44px;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-  color: var(--text-strong);
-  font-size: 28px;
-  line-height: 1;
-  cursor: pointer;
-}
-
 .dashboard-period-filter {
   display: flex;
   flex: 0 0 auto;
@@ -172,6 +159,11 @@
   font-size: 11px;
 }
 
+.dashboard-metric-coverage {
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .dashboard-metric-card > p {
   margin: 7px 0 0;
   color: var(--muted);
@@ -217,8 +209,7 @@
   cursor: pointer;
 }
 
-.dashboard-notice,
-.dashboard-disclaimer {
+.dashboard-notice {
   margin: 14px 0 0;
   padding: 12px 14px;
   border: 1px solid color-mix(in srgb, #f59e0b 35%, var(--border));
@@ -239,9 +230,9 @@
 
 .dashboard-comparison {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   margin-top: 14px;
   color: var(--muted);
   font-size: 11px;
@@ -254,6 +245,30 @@
 
 .dashboard-comparison > strong {
   font-weight: 650;
+}
+
+.dashboard-comparison-row {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 3px;
+}
+
+.dashboard-comparison-row > strong,
+.dashboard-comparison-row > span,
+.dashboard-comparison-row > small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-comparison-row > strong {
+  color: var(--text-strong);
+  font-weight: 650;
+}
+
+.dashboard-comparison-row > small {
+  color: var(--muted);
+  font-size: 10px;
 }
 
 .dashboard-current-shift {
@@ -298,13 +313,20 @@
 
 .dashboard-chart-legend {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  overflow-x: auto;
   gap: 8px;
   margin-bottom: 6px;
+  scrollbar-width: none;
+}
+
+.dashboard-chart-legend::-webkit-scrollbar {
+  display: none;
 }
 
 .dashboard-chart-legend button {
   display: inline-flex;
+  flex: 0 0 auto;
   min-height: 36px;
   align-items: center;
   gap: 7px;
@@ -315,6 +337,7 @@
   color: var(--muted);
   font: inherit;
   font-size: 11px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -535,7 +558,7 @@
 
   .dashboard-chart-legend button {
     min-height: 38px;
-    padding: 6px;
+    padding: 6px 8px;
     font-size: 10px;
   }
 

@@ -75,18 +75,18 @@ export default function AreaLineChart({
                 </linearGradient>
               ))}
             </defs>
-            <CartesianGrid stroke="var(--dashboard-grid)" strokeDasharray="3 4" vertical={false} />
+            <CartesianGrid stroke="var(--border-strong)" strokeDasharray="3 4" vertical={false} />
             <XAxis
               dataKey={xKey}
               tickFormatter={formatX}
-              tick={{ fill: 'var(--dashboard-muted)', fontSize: 11 }}
+              tick={{ fill: 'var(--muted)', fontSize: 11 }}
               axisLine={false}
               tickLine={false}
               minTickGap={24}
             />
             <YAxis
               width={48}
-              tick={{ fill: 'var(--dashboard-muted)', fontSize: 10 }}
+              tick={{ fill: 'var(--muted)', fontSize: 10 }}
               axisLine={false}
               tickLine={false}
               tickFormatter={(value) => Number(value).toLocaleString('vi-VN', { notation: 'compact' })}
