@@ -32,35 +32,6 @@ function ChartTooltip({ active, payload, label, unit }) {
   )
 }
 
-function QualityLineShape({ points = [], qualityKey, stroke, strokeWidth }) {
-  return (
-    <g>
-      {points.slice(1).map((point, index) => {
-        const previous = points[index]
-        if (
-          !Number.isFinite(previous.x) ||
-          !Number.isFinite(previous.y) ||
-          !Number.isFinite(point.x) ||
-          !Number.isFinite(point.y)
-        ) {
-          return null
-        }
-
-        const incomplete = previous.payload?.[qualityKey] || point.payload?.[qualityKey]
-        return (
-          <path
-            key={`${previous.x}-${point.x}`}
-            d={`M${previous.x},${previous.y}L${point.x},${point.y}`}
-            fill="none"
-            stroke={incomplete ? '#dc2626' : stroke}
-            strokeWidth={strokeWidth}
-          />
-        )
-      })}
-    </g>
-  )
-}
-
 export default function AreaLineChart({
   data,
   xKey,
@@ -132,14 +103,6 @@ export default function AreaLineChart({
                     name={item.label}
                     stroke={item.color}
                     strokeWidth={2.5}
-                    shape={item.qualityKey
-                      ? (props) => (
-                        <QualityLineShape
-                          {...props}
-                          qualityKey={item.qualityKey}
-                        />
-                      )
-                      : undefined}
                     dot={item.qualityKey
                       ? (props) => (
                         <circle

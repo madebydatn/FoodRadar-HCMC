@@ -427,6 +427,13 @@
   font-size: 9px;
 }
 
+.dashboard-matrix-row > strong {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
 .dashboard-matrix-row {
   display: contents;
 }
