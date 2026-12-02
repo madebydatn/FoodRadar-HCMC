@@ -1246,7 +1246,7 @@ function MileagePanel({ onClose }) {
         )}
 
         {tab === 'history' && (
-          <div className="mileage-panel-body">
+          <div className={`mileage-panel-body${selectedHistoryShiftId ? ' mileage-history-detail-body' : ''}`}>
             {!selectedHistoryShiftId ? (
               <>
                 <div className="mileage-stats-grid">
