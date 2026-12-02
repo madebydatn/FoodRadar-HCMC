@@ -33,7 +33,7 @@ async function request(path, { method = 'GET', body, token, bootstrapSecret } = 
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new Error('Không kết nối được máy chủ kilomet. Vui lòng kiểm tra mạng hoặc API.')
+    throw new Error('Không kết nối được máy chủ ODO. Vui lòng kiểm tra mạng hoặc API.')
   }
 
   const data = await response.json().catch(() => ({}))

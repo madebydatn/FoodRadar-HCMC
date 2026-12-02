@@ -53,7 +53,7 @@ export function AuthScreen({ onClose, onAuthenticated }) {
         <form className="mileage-auth-card" onSubmit={submit}>
           <div className="mileage-auth-brand">FoodRadar <span>HCMC</span></div>
           <h1 id="mileage-auth-title">{mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'}</h1>
-          <p className="mileage-muted">Đăng nhập để quản lý kilomet ca làm việc.</p>
+          <p className="mileage-muted">Đăng nhập để quản lý ODO ca làm việc.</p>
 
           {globalError && <div className="mileage-alert mileage-alert-error">{globalError}</div>}
 
@@ -880,14 +880,14 @@ function MileagePanel({ onClose }) {
       <section className="mileage-modal" role="dialog" aria-modal="true" aria-labelledby="mileage-panel-title">
         <header className="mileage-modal-header">
           <div>
-            <span className="mileage-kicker">FOODRADAR · KILOMET</span>
-            <h2 id="mileage-panel-title">Quản lý ca làm việc</h2>
+            <span className="mileage-kicker">FOODRADAR</span>
+            <h2 id="mileage-panel-title">Quản lý việc</h2>
             <p>Đăng nhập: <strong>{user.username}</strong> · {user.role === 'admin' ? 'Quản trị viên' : 'Tài xế'}</p>
           </div>
           <button className="mileage-close-button" type="button" onClick={onClose} aria-label="Đóng">×</button>
         </header>
 
-        <nav className="mileage-tabs" aria-label="Chức năng kilomet">
+        <nav className="mileage-tabs" aria-label="Chức năng quản lý ca làm việc">
           <button className={tab === 'shift' ? 'active' : ''} onClick={() => setTab('shift')} type="button">Ca hiện tại</button>
           <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')} type="button">Lịch sử</button>
           {user.role === 'admin' && <button className={tab === 'admin' ? 'active' : ''} onClick={() => setTab('admin')} type="button">Quản trị</button>}
@@ -959,7 +959,7 @@ function MileagePanel({ onClose }) {
               <>
                 <div className="mileage-status-line"><span className="mileage-status-dot" />Đang trong ca làm việc</div>
                 <div className="mileage-km-summary">
-                  <div><span>Kilomet đầu ca</span><strong>{formatKm(currentShift.start_km)}</strong></div>
+                  <div><span>ODO đầu ca</span><strong>{formatKm(currentShift.start_km)}</strong></div>
                   <div><span>Bắt đầu lúc</span><strong>{formatDateTime(currentShift.started_at)}</strong></div>
                 </div>
                 <div className="mileage-order-section">
@@ -969,7 +969,7 @@ function MileagePanel({ onClose }) {
                   </div>
 
                   <form className="mileage-form" onSubmit={handleAddOrder}>
-                    <label htmlFor="order-fare">Tiền đơn hàng (VNĐ)</label>
+                    <label htmlFor="order-fare">Cước chuyến (VNĐ)</label>
                     <input
                       id="order-fare"
                       type="number"
@@ -982,7 +982,7 @@ function MileagePanel({ onClose }) {
                       placeholder="Ví dụ: 35000"
                     />
 
-                    <label htmlFor="order-bonus">Tiền thưởng (VNĐ)</label>
+                    <label htmlFor="order-bonus">Thưởng (VNĐ)</label>
                     <input
                       id="order-bonus"
                       type="number"
@@ -994,7 +994,7 @@ function MileagePanel({ onClose }) {
                       placeholder="Không có"
                     />
 
-                    <label htmlFor="order-tip">Tiền tip (VNĐ)</label>
+                    <label htmlFor="order-tip">Típ (VNĐ)</label>
                     <input
                       id="order-tip"
                       type="number"
@@ -1029,9 +1029,9 @@ function MileagePanel({ onClose }) {
                           </div>
 
                           <div className="mileage-order-values">
-                            <span>Tiền đơn: {formatVnd(order.fare)}</span>
+                            <span>Cước chuyến: {formatVnd(order.fare)}</span>
                             <span>Thưởng: {formatVnd(order.bonus)}</span>
-                            <span>Tip: {formatVnd(order.tip)}</span>
+                            <span>Típ: {formatVnd(order.tip)}</span>
                           </div>
 
                           <div className="mileage-order-total">
@@ -1064,7 +1064,7 @@ function MileagePanel({ onClose }) {
                 </div>  
                   <form className="mileage-form" onSubmit={handleEnd}>
                     <label htmlFor="mileage-end-km">
-                      Kilomet hiện tại khi kết thúc ca
+                      ODO hiện tại khi kết thúc ca
                     </label>
                   
                     <input
@@ -1170,7 +1170,7 @@ function MileagePanel({ onClose }) {
                         <span>Nguồn giá</span>
                         <strong>
                           {preview.preview.fuel_price_source === 'api'
-                            ? 'API giá xăng'
+                            ? 'API giá nhiên liệu'
                             : 'Nhập thủ công'}
                         </strong>
                       </div>
@@ -1191,11 +1191,11 @@ function MileagePanel({ onClose }) {
                     </div>
                   )}
 
-                <p className="mileage-hint">Không thể kết thúc ca bằng số kilomet nhỏ hơn số đầu ca. Bạn chỉ có thể mở ca mới sau khi chốt ca hiện tại.</p>
+                <p className="mileage-hint">Không thể kết thúc ca bằng ODO nhỏ hơn ODO đầu ca. Bạn chỉ có thể mở ca mới sau khi chốt ca hiện tại.</p>
               </>
             ) : (
               <>
-                <div className="mileage-empty-state"><span>◷</span><strong>Bạn chưa bắt đầu ca nào</strong><p>Nhập số kilomet trên đồng hồ xe để bắt đầu ca mới.</p></div>
+                <div className="mileage-empty-state"><span>◷</span><strong>Bạn chưa bắt đầu ca nào</strong><p>Nhập ODO trên đồng hồ xe để bắt đầu ca mới.</p></div>
                 {!vehicle && (
                   <p className="mileage-hint">
                     Bạn cần lưu cấu hình xe trước khi bắt đầu ca làm việc.
@@ -1203,7 +1203,7 @@ function MileagePanel({ onClose }) {
                 )}
                 <form className="mileage-form" onSubmit={handleStart}>
                   <label htmlFor="mileage-start-km">
-                    Kilomet hiện tại khi bắt đầu ca
+                    ODO hiện tại khi bắt đầu ca
                   </label>
 
                   <input
@@ -1415,9 +1415,9 @@ function MileagePanel({ onClose }) {
                           </div>
 
                           <div className="mileage-order-values">
-                            <span>Tiền đơn: {formatVnd(order.fare)}</span>
+                            <span>Cước chuyến: {formatVnd(order.fare)}</span>
                             <span>Thưởng: {formatVnd(order.bonus)}</span>
-                            <span>Tip: {formatVnd(order.tip)}</span>
+                            <span>Típ: {formatVnd(order.tip)}</span>
                           </div>
 
                           <div className="mileage-order-total">
@@ -1443,17 +1443,17 @@ function MileagePanel({ onClose }) {
                   </div>
 
                   <div>
-                    <span>Tiền đơn</span>
+                    <span>Cước chuyến</span>
                     <strong>{formatVnd(historyOrderTotals.fare)}</strong>
                   </div>
 
                   <div>
-                    <span>Tiền thưởng</span>
+                    <span>Thưởng</span>
                     <strong>{formatVnd(historyOrderTotals.bonus)}</strong>
                   </div>
 
                   <div>
-                    <span>Tiền tip</span>
+                    <span>Típ</span>
                     <strong>{formatVnd(historyOrderTotals.tip)}</strong>
                   </div>
 
@@ -1468,7 +1468,7 @@ function MileagePanel({ onClose }) {
                   </div>
 
                   <div className="mileage-history-net">
-                    <span>Thu nhập sau nhiên liệu</span>
+                    <span>Tổng thực nhận</span>
                     <strong>
                       {formatVnd(historyOrderTotals.income - historyFuelCost)}
                     </strong>
@@ -1488,7 +1488,7 @@ function MileagePanel({ onClose }) {
               <div><span>Tài khoản hoạt động</span><strong>{overview.active_users}</strong></div>
               <div><span>Đang trong ca</span><strong>{overview.active_shifts}</strong></div>
               <div><span>Ca đã chốt hôm nay</span><strong>{overview.completed_shifts_today}</strong></div>
-              <div><span>Kilomet hôm nay</span><strong>{formatKm(overview.distance_today)}</strong></div>
+              <div><span>ODO hôm nay</span><strong>{formatKm(overview.distance_today)}</strong></div>
             </div>}
             <div className="mileage-section-title">
               <strong>Quản lý tài khoản ({users.length})</strong>
@@ -1688,7 +1688,7 @@ export function MileageHeader({ children }) {
           disabled={loading}
           onClick={() => setOpen(true)}
         >
-          {loading ? 'Đang tải...' : user ? 'Dữ liệu tài xế' : 'Đăng nhập'}    
+          {loading ? 'Đang tải...' : user ? 'Quản lý việc' : 'Đăng nhập'}  
         </button>
 
         {user && token && children}

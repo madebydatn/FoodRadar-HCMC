@@ -278,7 +278,7 @@ export default function DashboardModal({ onClose }) {
         <div className="dashboard-modal" role="dialog" aria-modal="true" aria-labelledby="dashboard-title">
           <header className="dashboard-header">
             <div>
-              <span className="dashboard-eyebrow">FOODRADAR HCMC</span>
+              <span className="dashboard-eyebrow">FOODRADAR</span>
               <h1 id="dashboard-title">Dashboard tài xế</h1>
               <p>Số liệu thu nhập đã ghi nhận và hoạt động</p>
             </div>
@@ -300,7 +300,7 @@ export default function DashboardModal({ onClose }) {
           </div>
 
           <main className="dashboard-content">
-            <DashboardSection title="Tổng quan kỳ" className="dashboard-overview">
+            <DashboardSection title="Số liệu tổng quan" className="dashboard-overview">
               <StatusSection
                 state={summaryView}
                 retry={() => setSummaryRetry((value) => value + 1)}
@@ -310,38 +310,38 @@ export default function DashboardModal({ onClose }) {
                     <div className="dashboard-metrics-grid">
                       <MetricCard
                         prominent
-                        label="Thu nhập sau xăng · đã ghi nhận"
+                        label="Thực nhận"
                         value={formatCurrency(data.period_summary?.income_after_fuel)}
-                        hint="Không phải lợi nhuận; chỉ tính khi income và fuel coverage đầy đủ."
+                        hint="Chỉ thống kê khi đã đủ dữ liệu thu nhập và chi phí nhiên liệu."
                       />
                       <MetricCard
-                        label="Thu nhập đã ghi nhận"
+                        label="Thu nhập"
                         value={formatCurrency(data.period_summary?.total_income)}
                         hint={data.period_summary?.total_income === null
                           ? `Đã ghi nhận một phần: ${formatCurrency(data.period_summary?.total_income_known_subset)}`
-                          : 'Tổng order rows đã ghi nhận; không xác minh được tính đầy đủ.'}
+                          : 'Tổng thu nhập của các đơn đã ghi nhận'}
                       />
                       <MetricCard
-                        label="Chi phí xăng đã biết"
+                        label="Chi phí nhiên liệu"
                         value={formatCurrency(data.period_summary?.fuel_cost)}
                         hint={data.period_summary?.fuel_cost === null
-                          ? 'Chưa có snapshot nhiên liệu hợp lệ.'
+                          ? 'Chưa có dữ liệu nhiên liệu hợp lệ.'
                           : data.data_quality?.fuel?.coverage?.missing_shifts > 0
-                            ? 'Tổng các ca có snapshot; một số ca còn thiếu.'
-                            : 'Từ snapshot đã chốt trong ca.'}
+                            ? 'Tổng chi phí của các ca có dữ liệu; một số ca còn thiếu.'
+                            : 'Từ dữ liệu đã chốt trong ca.'}
                       />
-                      <MetricCard label="Quãng đường đã biết" value={`${formatNumber(data.period_summary?.distance_km)} km`} />
+                      <MetricCard label="Quãng đường" value={`${formatNumber(data.period_summary?.distance_km)} km`} />
                       <MetricCard
-                        label="Số đơn / Số ca"
-                        value={`${formatNumber(data.period_summary?.total_orders, 0)} / ${formatNumber(data.period_summary?.completed_shifts, 0)}`}
-                        hint="Đơn đã ghi nhận / ca hoàn tất"
+                        label="Số đơn/Số ca làm việc"
+                        value={`${formatNumber(data.period_summary?.total_orders, 0)}/${formatNumber(data.period_summary?.completed_shifts, 0)}`}
+                        hint="Số đơn đã ghi nhận/Số ca hoàn tất"
                       />
                     </div>
                     <DataQualityNotice data={data} />
                     <div className="dashboard-comparison">
                       <span>So với kỳ trước</span>
                       <div className="dashboard-comparison-row">
-                        <strong>Thu nhập đã ghi nhận</strong>
+                        <strong>Thu nhập</strong>
                         <span>
                           Kỳ này: {formatCurrency(data.comparison?.total_income?.current)}
                           {' · '}Kỳ trước: {formatCurrency(data.comparison?.total_income?.previous)}
@@ -349,7 +349,7 @@ export default function DashboardModal({ onClose }) {
                         </span>
                       </div>
                       <div className="dashboard-comparison-row">
-                        <strong>Chi phí xăng</strong>
+                        <strong>Chi phí nhiên liệu</strong>
                         <span>
                           Kỳ này: {formatCurrency(data.comparison?.fuel_cost?.current)}
                           {' · '}Kỳ trước: {formatCurrency(data.comparison?.fuel_cost?.previous)}
@@ -361,7 +361,7 @@ export default function DashboardModal({ onClose }) {
                         </small>
                       </div>
                       <div className="dashboard-comparison-row">
-                        <strong>Sau xăng</strong>
+                        <strong>Thực nhận</strong>
                         <span>
                           Kỳ này: {formatCurrency(data.comparison?.income_after_fuel?.current)}
                           {' · '}Kỳ trước: {formatCurrency(data.comparison?.income_after_fuel?.previous)}
@@ -391,15 +391,15 @@ export default function DashboardModal({ onClose }) {
                         </div>
                         <MetricCard label="ODO đầu" value={`${formatNumber(shift.start_km)} km`} />
                         <MetricCard
-                          label="Thu nhập đã ghi nhận"
+                          label="Thu nhập"
                           value={formatCurrency(shift.total_income)}
                           hint={shift.data_quality?.income_status === 'unknown'
-                            ? 'Chưa có order rows.'
+                            ? 'Chưa có đơn hàng.'
                             : 'Không xác nhận đã nhập đủ đơn.'}
                         />
                         <MetricCard label="Quãng đường hiện tại" value="Chưa xác định" />
-                        <MetricCard label="Chi phí xăng" value="Chưa xác định" />
-                        <MetricCard label="Thu nhập sau xăng" value="Chưa xác định" />
+                        <MetricCard label="Chi phí nhiên liệu" value="Chưa xác định" />
+                        <MetricCard label="Thực nhận" value="Chưa xác định" />
                       </div>
                     )
                     : <p className="dashboard-empty-inline">Hiện không có ca đang chạy.</p>
@@ -423,16 +423,16 @@ export default function DashboardModal({ onClose }) {
                           unit="VND"
                           series={[
                             { key: 'total_income', label: 'Thu nhập', color: CHART_COLORS.income },
-                            { key: 'fuel_cost', label: 'Xăng', color: CHART_COLORS.fuel },
-                            { key: 'income_after_fuel', label: 'Sau xăng', color: CHART_COLORS.afterFuel },
+                            { key: 'fuel_cost', label: 'Chi phí', color: CHART_COLORS.fuel },
+                            { key: 'income_after_fuel', label: 'Thực nhận', color: CHART_COLORS.afterFuel },
                           ]}
                         />
                       )
                       : <p className="dashboard-empty-inline">Không có ngày trong kỳ để hiển thị.</p>}
                     <div className="dashboard-breakdown">
-                      <MetricCard label="Cước đã ghi nhận" value={formatCurrency(data.income_breakdown?.known_subset?.fare)} />
-                      <MetricCard label="Thưởng đã ghi nhận" value={formatCurrency(data.income_breakdown?.known_subset?.bonus)} />
-                      <MetricCard label="Tip đã ghi nhận" value={formatCurrency(data.income_breakdown?.known_subset?.tip)} />
+                      <MetricCard label="Cước chuyến" value={formatCurrency(data.income_breakdown?.known_subset?.fare)} />
+                      <MetricCard label="Thưởng" value={formatCurrency(data.income_breakdown?.known_subset?.bonus)} />
+                      <MetricCard label="Típ" value={formatCurrency(data.income_breakdown?.known_subset?.tip)} />
                     </div>
                     <DataQualityNotice data={data} />
                   </>
@@ -449,21 +449,21 @@ export default function DashboardModal({ onClose }) {
                   <>
                     <div className="dashboard-metrics-grid dashboard-efficiency-grid">
                       <MetricCard
-                        label="Thu nhập / km"
+                        label="Thu nhập/km"
                         value={formatNumber(data.efficiency?.income_per_km?.value, 0)}
                         unit="VND/km"
                         coverage={data.efficiency?.income_per_km?.coverage}
                         showCoverage
                       />
                       <MetricCard
-                        label="Xăng / km"
+                        label="Chi phí/km"
                         value={formatNumber(data.efficiency?.fuel_cost_per_km?.value, 0)}
                         unit="VND/km"
                         coverage={data.efficiency?.fuel_cost_per_km?.coverage}
                         showCoverage
                       />
                       <MetricCard
-                        label="Sau xăng / km"
+                        label="Thực nhận/km"
                         value={formatNumber(data.efficiency?.after_fuel_per_km?.value, 0)}
                         unit="VND/km"
                         coverage={data.efficiency?.after_fuel_per_km?.coverage}
@@ -477,7 +477,7 @@ export default function DashboardModal({ onClose }) {
                         showCoverage
                       />
                       <MetricCard
-                        label="Xăng / ca"
+                        label="Nhiên liệu/ca"
                         value={formatCurrency(data.efficiency?.fuel_cost_per_shift?.value)}
                         unit="VND/ca"
                         coverage={data.efficiency?.fuel_cost_per_shift?.coverage}
@@ -508,7 +508,7 @@ export default function DashboardModal({ onClose }) {
                       series={[
                         {
                           key: 'income_after_fuel_per_km',
-                          label: 'Sau xăng/km',
+                          label: 'Thực nhận/km',
                           color: CHART_COLORS.afterFuel,
                           qualityKey: 'income_after_fuel_per_km_incomplete',
                         },
@@ -528,7 +528,7 @@ export default function DashboardModal({ onClose }) {
                   <>
                     <div className="dashboard-metrics-grid dashboard-demand-kpis">
                       <MetricCard label="Lượt ghi nhận" value={formatNumber(data.summary?.total_reports, 0)} />
-                      <MetricCard label="Trung bình / ngày" value={formatNumber(data.summary?.avg_reports_per_day, 2)} />
+                      <MetricCard label="Trung bình/ngày" value={formatNumber(data.summary?.avg_reports_per_day, 2)} />
                       <MetricCard label="Tài xế có ghi nhận" value={formatNumber(data.summary?.unique_drivers, 0)} />
                       <MetricCard label="Ô lưới trong kỳ" value={formatNumber(data.summary?.total_cells, 0)} />
                     </div>
@@ -592,8 +592,7 @@ export default function DashboardModal({ onClose }) {
             </DashboardSection>
 
             <footer className="dashboard-footer">
-              Các khoản sau xăng không bao gồm bảo dưỡng, khấu hao hoặc chi phí vận hành khác.
-              Income được tính từ order rows đã ghi nhận; dữ liệu hiện không xác nhận đã nhập đủ mọi đơn.
+              Các khoản Thực nhận chưa trừ chi phí bảo dưỡng, khấu hao hoặc chi phí vận hành khác. Thu nhập được tính từ các đơn hàng đã ghi nhận
             </footer>
           </main>
         </div>

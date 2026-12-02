@@ -844,7 +844,6 @@ function App() {
             <div className="restaurant-panel-header">
               <div className="discovery-heading">
                 <div>
-                  <span className="eyebrow">FOOD DISCOVERY</span>
                   <h2>Khám phá quán ăn</h2>
                   <p>Tìm địa điểm phù hợp với bạn</p>
                 </div>

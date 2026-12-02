@@ -544,7 +544,7 @@
   justify-content: space-between;
   gap: 12px;
   margin: 12px 0 9px;
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .mileage-section-title button,
@@ -771,7 +771,7 @@
 
 .mileage-preview-card h3 {
   margin: 0 0 5px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .mileage-preview-card > div {
@@ -779,9 +779,9 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
-  padding: 7px 0;
+  padding: 9px 0;
   border-bottom: 1px solid var(--border, #dceaf4);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .mileage-preview-card > div span {
@@ -800,7 +800,7 @@
 
 .mileage-preview-total strong {
   color: #16834b;
-  font-size: 20px;
+  font-size: 21px;
 }
 
 .mileage-manual-price {
@@ -851,12 +851,16 @@
 }
 
 .mileage-order-values {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px 14px;
   margin: 9px 0;
   color: var(--muted, #748b9e);
   font-size: 11px;
+}
+
+.mileage-order-values span:first-child {
+  grid-column: 1 / -1;
 }
 
 .mileage-order-total {
@@ -886,11 +890,12 @@
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--border, #dceaf4);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .mileage-order-summary strong {
   color: #16834b;
+  font-size: 14px;
 }
 
 
@@ -958,10 +963,16 @@
 }
 
 .mileage-history-detail-screen > .mileage-section-title {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   justify-content: flex-start;
   flex-wrap: wrap;
   gap: 12px;
   margin: 0;
+  padding: 8px 0;
+  background: var(--surface, #fff);
+  box-shadow: 0 5px 12px rgba(24, 59, 86, .06);
 }
 
 .mileage-history-detail-screen > .mileage-section-title strong {
@@ -1203,7 +1214,7 @@
   }
 
   .mileage-preview-card > div {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   /* Order cards */
@@ -1221,7 +1232,7 @@
 
   .mileage-order-values {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin: 12px 0;
   }
@@ -1517,9 +1528,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
-    padding: 0 16px;
-    border-radius: 10px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    font-size: 11px;
     -webkit-tap-highlight-color: transparent;
   }
 
