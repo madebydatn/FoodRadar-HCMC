@@ -440,7 +440,7 @@ export default function DashboardModal({ onClose }) {
               </StatusSection>
             </DashboardSection>
 
-            <DashboardSection title="Hiệu quả chạy xe">
+            <DashboardSection title="Hiệu quả công việc">
               <StatusSection
                 state={summaryView}
                 retry={() => setSummaryRetry((value) => value + 1)}

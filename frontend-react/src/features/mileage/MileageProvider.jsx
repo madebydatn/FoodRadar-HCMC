@@ -1283,6 +1283,7 @@ function MileagePanel({ onClose }) {
                     <table className="mileage-table">
                       <thead>
                         <tr>
+                          <th>Đơn hàng</th>
                           <th>Thời gian</th>
                           <th>Đầu ca</th>
                           <th>Cuối ca</th>
@@ -1290,13 +1291,23 @@ function MileagePanel({ onClose }) {
                           <th>Nhiên liệu</th>
                           <th>Chi phí</th>
                           <th>Trạng thái</th>
-                          <th>Đơn hàng</th>
                         </tr>
                       </thead>
 
                       <tbody>
                         {history.map((shift) => (
                           <tr key={shift.id}>
+                            <td>
+                              {shift.status === 'completed' && (
+                                <button
+                                  type="button"
+                                  className="mileage-history-detail-button"
+                                  onClick={() => handleOpenHistoryDetails(shift.id)}
+                                >
+                                  Xem đơn
+                                </button>
+                              )}
+                            </td>
                             <td>
                               {formatDateTime(shift.started_at)}
                               <small>
@@ -1334,17 +1345,6 @@ function MileagePanel({ onClose }) {
                               </span>
                             </td>
 
-                            <td>
-                              {shift.status === 'completed' && (
-                                <button
-                                  type="button"
-                                  className="mileage-history-detail-button"
-                                  onClick={() => handleOpenHistoryDetails(shift.id)}
-                                >
-                                  Xem đơn
-                                </button>
-                              )}
-                            </td>
                           </tr>
                         ))}
                       </tbody>
