@@ -290,6 +290,11 @@ function summarizeDaily(rows, dates) {
     const shifts = byDate.get(date) || []
     const totals = aggregateRows(shifts)
     const dailyAfterFuelPerKm = buildEfficiency(shifts).after_fuel_per_km
+    const dailyIncomeAfterFuel = shifts.length === 0
+      ? 0
+      : totals.fuel_coverage.valid_shifts === shifts.length
+        ? (totals.total_income_known_subset ?? 0) - totals.fuel_cost
+        : null
     return {
       date,
       total_income: totals.total_income,
@@ -299,7 +304,7 @@ function summarizeDaily(rows, dates) {
       tip: totals.tip,
       fuel_cost: totals.fuel_cost,
       fuel_cost_known_subset: totals.fuel_cost_known_subset,
-      income_after_fuel: totals.income_after_fuel,
+      income_after_fuel: dailyIncomeAfterFuel,
       income_after_fuel_known_subset: totals.income_after_fuel_known_subset,
       distance_km: totals.distance_km,
       income_after_fuel_per_km: dailyAfterFuelPerKm.value,
