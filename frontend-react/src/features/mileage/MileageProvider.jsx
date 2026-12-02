@@ -1311,7 +1311,7 @@ function MileagePanel({ onClose }) {
                             </td>
                             <td>
                               {formatDateTime(shift.started_at)}
-                              <small>
+                              <small className={shift.ended_at ? 'mileage-history-time-end' : undefined}>
                                 {shift.ended_at
                                   ? `→ ${formatDateTime(shift.ended_at)}`
                                   : 'Chưa kết thúc'}

@@ -682,6 +682,11 @@
   font-size: 9px;
 }
 
+.mileage-table td small.mileage-history-time-end {
+  color: inherit;
+  font: inherit;
+}
+
 
 /* =========================================================
    11. STATUS PILL
