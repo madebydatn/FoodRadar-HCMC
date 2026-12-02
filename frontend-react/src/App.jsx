@@ -842,13 +842,6 @@ function App() {
 
           <aside className="restaurant-panel">
             <div className="restaurant-panel-header">
-              <div className="discovery-heading">
-                <div>
-                  <h2>Khám phá quán ăn</h2>
-                  <p>Tìm địa điểm phù hợp với bạn</p>
-                </div>
-              </div>
-
               <div className="search-box">
                 <span className="search-icon">⌕</span>
 

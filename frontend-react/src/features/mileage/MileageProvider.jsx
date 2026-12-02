@@ -1,5 +1,6 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useFeedback } from '../../components/FeedbackContext'
 import { mileageApi, getStoredToken, storeToken } from './mileageService'
 import './Mileage.css'
@@ -876,8 +877,8 @@ function MileagePanel({ onClose }) {
   const historyFuelCost = Number(selectedHistoryShift?.fuel_cost || 0)
 
   return (
-    <div className="mileage-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section className="mileage-modal" role="dialog" aria-modal="true" aria-labelledby="mileage-panel-title">
+    <div className="mileage-modal-backdrop mileage-fullscreen-backdrop" role="presentation">
+      <section className="mileage-modal mileage-fullscreen" role="dialog" aria-modal="true" aria-labelledby="mileage-panel-title">
         <header className="mileage-modal-header">
           <div>
             <span className="mileage-kicker">FOODRADAR</span>
@@ -1706,9 +1707,12 @@ export function MileageHeader({ children }) {
       </div>
 
       {open && (
-        user
-          ? <MileagePanel onClose={() => setOpen(false)} />
-          : <AuthScreen onClose={() => setOpen(false)} />
+        createPortal(
+          user
+            ? <MileagePanel onClose={() => setOpen(false)} />
+            : <AuthScreen onClose={() => setOpen(false)} />,
+          document.body,
+        )
       )}
     </>
   )
