@@ -136,6 +136,9 @@ export const mileageApi = {
       token,
     }
   ),
+
+  fuelPrice: (token, fuelType) =>
+    request(`/fuel-prices?fuel_type=${encodeURIComponent(fuelType)}`, { token }),
   
   getVehicle: (token) => request('/vehicle', { token }),
 

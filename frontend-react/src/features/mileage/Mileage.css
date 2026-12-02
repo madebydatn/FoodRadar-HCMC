@@ -79,6 +79,12 @@
   font: inherit;
 }
 
+.mileage-vehicle-card input[readonly] {
+  background: var(--background, #f0f8ff);
+  color: var(--text-strong, var(--text));
+  cursor: default;
+}
+
 .mileage-auth-card input:focus,
 .mileage-form input:focus,
 .mileage-reset-row input:focus {
@@ -1158,6 +1164,10 @@
   background: #0b1320;
   border-color: #334155;
   color: #e2e8f0;
+}
+
+[data-theme="dark"] .mileage-vehicle-card input[readonly] {
+  background: #1e293b;
 }
 
 [data-theme="dark"] .mileage-history-income strong,

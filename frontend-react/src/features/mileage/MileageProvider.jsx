@@ -362,9 +362,10 @@ function MileagePanel({ onClose }) {
     if (text) toast.error(text)
   }, [toast])
 
-  const [vehicle, setVehicle] = useState(null)
+  const [vehicle, setVehicle] = useState(undefined)
   const [vehicleName, setVehicleName] = useState('')
   const [fuelType, setFuelType] = useState('Xăng E5 RON 92 Mức 2')
+  const [fuelPriceResult, setFuelPriceResult] = useState(null)
   const [fuelEfficiency, setFuelEfficiency] = useState('')
   const [vehicleBusy, setVehicleBusy] = useState(false)
   
@@ -440,6 +441,64 @@ function MileagePanel({ onClose }) {
   useEffect(() => {
     loadVehicle().catch((err) => setError(err.message))
   }, [loadVehicle])
+
+  useEffect(() => {
+    if (tab !== 'vehicle') return undefined
+
+    let active = true
+    mileageApi.fuelPrice(token, fuelType)
+      .then((result) => {
+        if (!active) return
+
+        const price = Number(result.fuel_price)
+        setFuelPriceResult({
+          fuelType,
+          price: Number.isFinite(price) && price > 0 ? price : null,
+          error: '',
+        })
+      })
+      .catch((error) => {
+        if (!active) return
+        setFuelPriceResult({
+          fuelType,
+          price: null,
+          error: error instanceof Error
+            ? error.message
+            : 'Không thể tải giá nhiên liệu hiện tại.',
+        })
+      })
+
+    return () => { active = false }
+  }, [token, fuelType, tab])
+
+  const selectedFuelPrice = fuelPriceResult?.fuelType === fuelType
+    ? fuelPriceResult
+    : null
+  const currentFuelEfficiency = fuelEfficiency.trim() === ''
+    ? null
+    : Number(fuelEfficiency)
+  const savedFuelEfficiency =
+    vehicle?.fuel_efficiency === null ||
+    vehicle?.fuel_efficiency === undefined ||
+    vehicle?.fuel_efficiency === ''
+      ? null
+      : Number(vehicle.fuel_efficiency)
+  const hasValidVehicleConfiguration =
+    fuelType.trim() !== '' &&
+    currentFuelEfficiency !== null &&
+    Number.isFinite(currentFuelEfficiency) &&
+    currentFuelEfficiency > 0
+  const hasVehicleConfigurationChanged = vehicle === null || (
+    vehicle !== undefined && (
+      vehicleName.trim() !== String(vehicle.vehicle_name ?? '').trim() ||
+      fuelType !== String(vehicle.fuel_type ?? '') ||
+      currentFuelEfficiency !== savedFuelEfficiency
+    )
+  )
+  const canSaveVehicle =
+    vehicle !== undefined &&
+    hasValidVehicleConfiguration &&
+    hasVehicleConfigurationChanged
 
   const deleteHistory = (account) => {
     confirm({
@@ -890,19 +949,19 @@ function MileagePanel({ onClose }) {
 
         <nav className="mileage-tabs" aria-label="Chức năng quản lý ca làm việc">
           <button className={tab === 'shift' ? 'active' : ''} onClick={() => setTab('shift')} type="button">Ca hiện tại</button>
+          <button className={tab === 'vehicle' ? 'active' : ''} onClick={() => setTab('vehicle')} type="button">Cấu hình xe</button>
           <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')} type="button">Lịch sử</button>
           {user.role === 'admin' && <button className={tab === 'admin' ? 'active' : ''} onClick={() => setTab('admin')} type="button">Quản trị</button>}
         </nav>
 
-        {tab === 'shift' && (
+        {tab === 'vehicle' && (
           <div className="mileage-panel-body">
-
             <form className="mileage-vehicle-card" onSubmit={handleSaveVehicle}>
               <div className="mileage-section-title">
                 <strong>Cấu hình xe mặc định</strong>
                 <span>{vehicle ? 'Đã cấu hình' : 'Chưa cấu hình'}</span>
               </div>
-            
+
               <label htmlFor="mileage-vehicle-name">Tên xe (không bắt buộc)</label>
               <input
                 id="mileage-vehicle-name"
@@ -911,7 +970,7 @@ function MileagePanel({ onClose }) {
                 maxLength={80}
                 placeholder="Ví dụ: Honda Vision"
               />
-            
+
               <label htmlFor="mileage-fuel-type">Loại nhiên liệu</label>
               <select
                 id="mileage-fuel-type"
@@ -928,7 +987,28 @@ function MileagePanel({ onClose }) {
                 <option value="Xăng E10 RON 95 Mức 5">Xăng E10 RON 95 Mức 5</option>
                 <option value="Xăng E5 RON 92 Mức 2">Xăng E5 RON 92 Mức 2</option>
               </select>
-            
+
+              <label htmlFor="mileage-fuel-price">Giá nhiên liệu</label>
+              <input
+                id="mileage-fuel-price"
+                type="text"
+                readOnly
+                value={selectedFuelPrice
+                  ? selectedFuelPrice.price === null
+                    ? 'Chưa có dữ liệu'
+                    : `${formatVnd(selectedFuelPrice.price)}/lít`
+                  : 'Đang tải...'}
+                aria-describedby="mileage-fuel-price-source"
+              />
+              <small id="mileage-fuel-price-source" className="mileage-hint">
+                Giá được hệ thống lấy tự động theo loại nhiên liệu đã chọn.
+              </small>
+              {selectedFuelPrice?.error && (
+                <small className="mileage-hint" role="status">
+                  {selectedFuelPrice.error}
+                </small>
+              )}
+
               <label htmlFor="mileage-fuel-efficiency">
                 Mức tiêu hao (km/lít)
               </label>
@@ -946,15 +1026,20 @@ function MileagePanel({ onClose }) {
                 }}
                 placeholder="Ví dụ: 45"
               />
-            
+
               <button
                 className="mileage-primary-button"
                 type="submit"
-                disabled={vehicleBusy}
+                disabled={vehicleBusy || !canSaveVehicle}
               >
                 {vehicleBusy ? 'Đang lưu...' : 'Lưu cấu hình xe'}
               </button>
             </form>
+          </div>
+        )}
+
+        {tab === 'shift' && (
+          <div className="mileage-panel-body">
            
             {currentShift ? (
               <>

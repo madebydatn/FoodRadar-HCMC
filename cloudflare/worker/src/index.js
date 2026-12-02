@@ -832,6 +832,29 @@ async function handleGetVehicle(env, auth) {
   return json({ vehicle: vehicle || null })
 }
 
+async function handleGetFuelPrice(url) {
+  const fuelType = url.searchParams.get('fuel_type')
+  if (!FUEL_TYPES.includes(fuelType)) {
+    return fail('Loại nhiên liệu không hợp lệ.')
+  }
+
+  try {
+    return json({
+      fuel_type: fuelType,
+      fuel_price: await fetchFuelPrice(fuelType),
+      unit: 'VND/lít',
+    })
+  } catch (error) {
+    console.error('Không thể tải giá nhiên liệu:', error)
+    return fail(
+      error instanceof Error
+        ? error.message
+        : 'Không thể tải giá nhiên liệu hiện tại.',
+      503,
+    )
+  }
+}
+
 async function handleSaveVehicle(request, env, auth) {
   const body = await readJson(request)
 
@@ -1478,6 +1501,8 @@ export default {
             await env.DB.prepare('UPDATE sessions SET revoked_at = ? WHERE id = ?')
               .bind(nowSeconds(), auth.sessionId).run()
             response = json({ success: true })          
+          } else if (method === 'GET' && path === '/api/fuel-prices') {
+            response = await handleGetFuelPrice(url)
           } else if (method === 'GET' && path === '/api/vehicle') {
             response = await handleGetVehicle(env, auth)
           } else if (method === 'PUT' && path === '/api/vehicle') {
