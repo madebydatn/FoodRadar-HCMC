@@ -5,6 +5,7 @@ import { mileageApi } from '../mileage/mileageService'
 import AreaLineChart from './components/AreaLineChart'
 import DemandMatrix from './components/DemandMatrix'
 import SectionState from './components/SectionState'
+import { formatCurrency } from './formatCurrency'
 import './dashboard.css'
 
 const PERIODS = [
@@ -19,13 +20,6 @@ const CHART_COLORS = {
   fuel: '#f59e0b',
   afterFuel: '#16a579',
   demand: '#8b5cf6',
-}
-
-function formatCurrency(value) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) {
-    return 'Chưa xác định'
-  }
-  return `${Math.round(Number(value)).toLocaleString('vi-VN')} đ`
 }
 
 function formatNumber(value, digits = 1) {
@@ -450,21 +444,21 @@ export default function DashboardModal({ onClose }) {
                     <div className="dashboard-metrics-grid dashboard-efficiency-grid">
                       <MetricCard
                         label="Thu nhập/km"
-                        value={formatNumber(data.efficiency?.income_per_km?.value, 0)}
+                        value={formatCurrency(data.efficiency?.income_per_km?.value, '')}
                         unit="VND/km"
                         coverage={data.efficiency?.income_per_km?.coverage}
                         showCoverage
                       />
                       <MetricCard
                         label="Chi phí/km"
-                        value={formatNumber(data.efficiency?.fuel_cost_per_km?.value, 0)}
+                        value={formatCurrency(data.efficiency?.fuel_cost_per_km?.value, '')}
                         unit="VND/km"
                         coverage={data.efficiency?.fuel_cost_per_km?.coverage}
                         showCoverage
                       />
                       <MetricCard
                         label="Thực nhận/km"
-                        value={formatNumber(data.efficiency?.after_fuel_per_km?.value, 0)}
+                        value={formatCurrency(data.efficiency?.after_fuel_per_km?.value, '')}
                         unit="VND/km"
                         coverage={data.efficiency?.after_fuel_per_km?.coverage}
                         showCoverage

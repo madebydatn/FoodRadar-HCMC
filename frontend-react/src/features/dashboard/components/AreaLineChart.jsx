@@ -10,11 +10,15 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { formatCurrency } from '../formatCurrency'
 
 function formatValue(value, unit) {
   if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'Chưa xác định'
+  if (unit?.startsWith('VND')) {
+    return formatCurrency(value, unit === 'VND' ? 'đ' : unit)
+  }
   const formatted = Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 2 })
-  return unit === 'VND' ? `${formatted} đ` : `${formatted} ${unit || ''}`.trim()
+  return `${formatted} ${unit || ''}`.trim()
 }
 
 function ChartTooltip({ active, payload, label, unit }) {
@@ -86,11 +90,13 @@ export default function AreaLineChart({
               minTickGap={24}
             />
             <YAxis
-              width={48}
+              width={unit?.startsWith('VND') ? 64 : 48}
               tick={{ fill: 'var(--muted)', fontSize: 10 }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(value) => Number(value).toLocaleString('vi-VN', { notation: 'compact' })}
+              tickFormatter={(value) => unit?.startsWith('VND')
+                ? formatCurrency(value, '')
+                : Number(value).toLocaleString('vi-VN', { notation: 'compact' })}
             />
             <Tooltip content={<ChartTooltip unit={unit} />} />
             {series.filter((item) => visible[item.key]).map((item) => (
