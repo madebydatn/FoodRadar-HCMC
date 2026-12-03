@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import {
   aggregateRows,
@@ -6,6 +7,7 @@ import {
   handleDashboardSummary,
   summarizeDaily,
 } from '../src/dashboard.js'
+import { getDashboardRanges } from '../src/dashboardTime.js'
 
 function shift({
   status = 'completed',
@@ -53,6 +55,102 @@ function summaryEnv({
       },
     },
   }
+}
+
+function createSqliteDashboardEnv(beforeCompletedQuery) {
+  const db = new DatabaseSync(':memory:')
+  db.exec(`
+    CREATE TABLE shifts (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      start_km REAL NOT NULL,
+      end_km REAL,
+      distance_km REAL,
+      started_at TEXT NOT NULL,
+      ended_at TEXT,
+      status TEXT NOT NULL,
+      fuel_cost REAL,
+      fuel_consumed REAL
+    );
+    CREATE TABLE shift_orders (
+      id TEXT PRIMARY KEY,
+      shift_id TEXT NOT NULL,
+      fare INTEGER NOT NULL,
+      bonus INTEGER NOT NULL,
+      tip INTEGER NOT NULL,
+      total_income INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    );
+  `)
+
+  let completedQueryIndex = 0
+  const env = {
+    DB: {
+      prepare: (sql) => ({
+        bind: (...values) => ({
+          all: async () => {
+            if (sql.includes('WITH eligible_shifts')) {
+              beforeCompletedQuery?.(db, values, completedQueryIndex)
+              completedQueryIndex += 1
+            }
+            return { results: db.prepare(sql).all(...values) }
+          },
+          first: async () => db.prepare(sql).get(...values) || null,
+        }),
+      }),
+    },
+  }
+
+  return { db, env }
+}
+
+function insertShift(db, {
+  id,
+  userId = 'driver',
+  status = 'completed',
+  startedAt = '2026-12-03T00:00:00.000Z',
+  endedAt = null,
+  startKm = 100,
+  endKm = 110,
+  distanceKm = 10,
+  fuelCost = 0,
+  fuelConsumed = 1,
+}) {
+  db.prepare(`
+    INSERT INTO shifts (
+      id, user_id, start_km, end_km, distance_km, started_at,
+      ended_at, status, fuel_cost, fuel_consumed
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    id,
+    userId,
+    startKm,
+    endKm,
+    distanceKm,
+    startedAt,
+    endedAt,
+    status,
+    fuelCost,
+    fuelConsumed,
+  )
+}
+
+function insertOrder(db, {
+  id,
+  shiftId,
+  fare,
+  bonus = 0,
+  tip = 0,
+}) {
+  db.prepare(`
+    INSERT INTO shift_orders (id, shift_id, fare, bonus, tip, total_income, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(id, shiftId, fare, bonus, tip, fare + bonus + tip, '2026-12-03T00:00:00.000Z')
+}
+
+async function getTodaySummary(env) {
+  const response = await handleDashboardSummary(env, { id: 'driver' }, 'today')
+  return response.json()
 }
 
 test('completed shift with orders keeps fare, bonus and tip totals', () => {
@@ -361,4 +459,96 @@ test('negative net income comparison retains the existing percentage formula', a
   assert.equal(summary.comparison.income_after_fuel.current, -30)
   assert.equal(summary.comparison.income_after_fuel.previous, -40)
   assert.equal(summary.comparison.income_after_fuel.change_percent, 25)
+})
+
+test('SQLite-backed Dashboard query counts only completed shifts within the half-open period', async (t) => {
+  const ranges = getDashboardRanges('today')
+  const { db, env } = createSqliteDashboardEnv((database, values, queryIndex) => {
+    if (queryIndex === 0) {
+      insertShift(database, {
+        id: 'at-period-end',
+        endedAt: values[2],
+      })
+    }
+  })
+  t.after(() => db.close())
+
+  insertShift(db, { id: 'at-period-start', endedAt: ranges.current.startUtc })
+  insertShift(db, {
+    id: 'outside-period',
+    endedAt: new Date(Date.parse(ranges.current.startUtc) - 1).toISOString(),
+  })
+  insertShift(db, {
+    id: 'active-shift',
+    status: 'active',
+    startedAt: ranges.current.startUtc,
+    endedAt: null,
+    endKm: null,
+    distanceKm: null,
+    fuelCost: null,
+    fuelConsumed: null,
+  })
+
+  const summary = await getTodaySummary(env)
+
+  assert.equal(summary.period_summary.completed_shifts, 1)
+  assert.equal(summary.period_summary.total_orders, 0)
+})
+
+test('SQLite-backed completed zero-order shift has zero income and complete income coverage', async (t) => {
+  const ranges = getDashboardRanges('today')
+  const { db, env } = createSqliteDashboardEnv()
+  t.after(() => db.close())
+  insertShift(db, {
+    id: 'completed-without-orders',
+    endedAt: new Date(Date.parse(ranges.current.startUtc) + 1).toISOString(),
+    fuelCost: 0,
+  })
+
+  const summary = await getTodaySummary(env)
+
+  assert.equal(summary.period_summary.completed_shifts, 1)
+  assert.equal(summary.period_summary.total_orders, 0)
+  assert.equal(summary.period_summary.total_income, 0)
+  assert.deepEqual(summary.period_summary.data_quality.income.coverage, {
+    valid_shifts: 1,
+    eligible_shifts: 1,
+    missing_shifts: 0,
+    coverage_percent: 100,
+  })
+})
+
+test('SQLite-backed multi-shift summary preserves order totals and incomplete fuel coverage', async (t) => {
+  const ranges = getDashboardRanges('today')
+  const { db, env } = createSqliteDashboardEnv()
+  t.after(() => db.close())
+  const endedAt = new Date(Date.parse(ranges.current.startUtc) + 1).toISOString()
+
+  insertShift(db, { id: 'ordered-with-fuel', endedAt, fuelCost: 10000 })
+  insertShift(db, { id: 'zero-orders-with-fuel', endedAt, fuelCost: 5000 })
+  insertShift(db, { id: 'ordered-without-fuel', endedAt, fuelCost: null })
+  insertOrder(db, { id: 'order-1', shiftId: 'ordered-with-fuel', fare: 25000, bonus: 2000, tip: 3000 })
+  insertOrder(db, { id: 'order-2', shiftId: 'ordered-with-fuel', fare: 5000, bonus: 1000, tip: 1000 })
+  insertOrder(db, { id: 'order-3', shiftId: 'ordered-without-fuel', fare: 5000 })
+
+  const summary = await getTodaySummary(env)
+
+  assert.equal(summary.period_summary.completed_shifts, 3)
+  assert.equal(summary.period_summary.total_orders, 3)
+  assert.equal(summary.period_summary.total_income, 42000)
+  assert.equal(summary.period_summary.fuel_cost, null)
+  assert.equal(summary.period_summary.fuel_cost_known_subset, 15000)
+  assert.deepEqual(summary.period_summary.data_quality.income.coverage, {
+    valid_shifts: 3,
+    eligible_shifts: 3,
+    missing_shifts: 0,
+    coverage_percent: 100,
+  })
+  assert.deepEqual(summary.period_summary.data_quality.fuel.coverage, {
+    valid_shifts: 2,
+    eligible_shifts: 3,
+    missing_shifts: 1,
+    coverage_percent: 66.67,
+  })
+  assert.equal(summary.period_summary.income_after_fuel, null)
 })
