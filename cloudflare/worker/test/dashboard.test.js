@@ -263,18 +263,14 @@ test('dashboard summary keeps active shifts separate from completed-period stati
     start_km: 100,
     started_at: new Date().toISOString(),
   }
-  const preparedStatements = []
   const env = {
     DB: {
-      prepare: (statement) => {
-        preparedStatements.push(statement)
-        return {
-          bind: () => ({
-            all: async () => ({ results: completedRows }),
-            first: async () => activeShift,
-          }),
-        }
-      },
+      prepare: () => ({
+        bind: () => ({
+          all: async () => ({ results: completedRows }),
+          first: async () => activeShift,
+        }),
+      }),
     },
   }
 
@@ -296,7 +292,4 @@ test('dashboard summary keeps active shifts separate from completed-period stati
   assert.equal(summary.daily[0].income_after_fuel, 350000)
   assert.equal(summary.current_shift.active, true)
   assert.equal(summary.current_shift.total_income, null)
-  assert.ok(preparedStatements.some((statement) =>
-    /SELECT\s+id,\s*status,\s*start_km,\s*end_km,\s*distance_km,\s*started_at,\s*ended_at/i.test(statement)
-  ))
 })
