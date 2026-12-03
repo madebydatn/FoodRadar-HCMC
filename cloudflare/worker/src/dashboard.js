@@ -230,7 +230,7 @@ async function getCompletedShifts(env, userId, range) {
   const result = await env.DB.prepare(`
     WITH eligible_shifts AS (
       SELECT
-        id, start_km, end_km, distance_km, started_at, ended_at,
+        id, status, start_km, end_km, distance_km, started_at, ended_at,
         fuel_cost, fuel_consumed,
         strftime('%Y-%m-%d', datetime(ended_at, '+7 hours')) AS local_date
       FROM shifts
