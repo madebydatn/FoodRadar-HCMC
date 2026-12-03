@@ -48,7 +48,7 @@ function addCalendarDays(parts, amount) {
   }
 }
 
-function buildRange(fromParts, toParts) {
+function buildRange(fromParts, toParts, endDateParts = toParts) {
   const from = toUtc(fromParts)
   const to = toUtc(toParts)
   return {
@@ -57,7 +57,7 @@ function buildRange(fromParts, toParts) {
     startUtc: from.toISOString(),
     endUtc: to.toISOString(),
     startDate: `${fromParts.year}-${String(fromParts.month + 1).padStart(2, '0')}-${String(fromParts.day).padStart(2, '0')}`,
-    endDate: `${toParts.year}-${String(toParts.month + 1).padStart(2, '0')}-${String(toParts.day).padStart(2, '0')}`,
+    endDate: `${endDateParts.year}-${String(endDateParts.month + 1).padStart(2, '0')}-${String(endDateParts.day).padStart(2, '0')}`,
   }
 }
 
@@ -73,6 +73,7 @@ export function getDashboardRanges(period, now = new Date()) {
   let currentStart
   let previousStart
   let previousEnd
+  let previousEndDate
 
   if (period === 'today') {
     currentStart = todayStart
@@ -85,12 +86,19 @@ export function getDashboardRanges(period, now = new Date()) {
     previousEnd = addCalendarDays(current, -days)
   } else {
     currentStart = { ...todayStart, day: 1 }
-    const previousMonth = new Date(Date.UTC(current.year, current.month - 1, 1))
+
+    const previousMonth = new Date(Date.UTC(
+      current.year,
+      current.month - 1,
+      1,
+    ))
+
     const previousMonthLastDay = new Date(Date.UTC(
       previousMonth.getUTCFullYear(),
       previousMonth.getUTCMonth() + 1,
       0,
     )).getUTCDate()
+
     previousStart = {
       ...current,
       year: previousMonth.getUTCFullYear(),
@@ -101,16 +109,39 @@ export function getDashboardRanges(period, now = new Date()) {
       second: 0,
       millisecond: 0,
     }
+
+    // Mốc kết thúc truy vấn là đầu tháng kế tiếp
+    const nextMonth = new Date(Date.UTC(
+      previousMonth.getUTCFullYear(),
+      previousMonth.getUTCMonth() + 1,
+      1,
+    ))
+
     previousEnd = {
       ...current,
+      year: nextMonth.getUTCFullYear(),
+      month: nextMonth.getUTCMonth(),
+      day: 1,
+      hour: 0,
+      minute: 0,
+      second: 0,
+      millisecond: 0,
+    }
+
+    // Ngày cuối tháng trước để hiển thị
+    previousEndDate = {
       year: previousMonth.getUTCFullYear(),
       month: previousMonth.getUTCMonth(),
-      day: Math.min(current.day, previousMonthLastDay),
+      day: previousMonthLastDay,
     }
   }
 
   const currentRange = buildRange(currentStart, current)
-  const previousRange = buildRange(previousStart, previousEnd)
+  const previousRange = buildRange(
+    previousStart,
+    previousEnd,
+    previousEndDate || previousEnd,
+  )
   const startDay = vietnamDate({ ...currentStart, hour: 0, minute: 0, second: 0, millisecond: 0 })
   const daily = []
 
