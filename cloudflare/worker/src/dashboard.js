@@ -53,7 +53,9 @@ function round(value, digits = 2) {
 }
 
 function getIncome(row) {
-  if (getOrderCount(row) === 0) return null
+  if (getOrderCount(row) === 0) {
+    return row.status === 'completed' ? 0 : null
+  }
   return Number(row.fare || 0) + Number(row.bonus || 0) + Number(row.tip || 0)
 }
 
@@ -83,7 +85,8 @@ function metric(rows, unit, isValid, numerator, denominator) {
 
 export function aggregateRows(rows) {
   const eligible = rows.length
-  const incomeRows = rows.filter((row) => getOrderCount(row) > 0)
+  const incomeRows = rows.filter((row) => getIncome(row) !== null)
+  const orderedIncomeRows = incomeRows.filter((row) => getOrderCount(row) > 0)
   const fuelRows = rows.filter((row) => numberOrNull(row.fuel_cost) !== null)
   const distanceRows = rows.filter((row) => numberOrNull(row.distance_km) !== null)
   const literRows = rows.filter((row) =>
@@ -92,9 +95,9 @@ export function aggregateRows(rows) {
   )
   const recordedIncomes = incomeRows.map(getIncome)
   const knownIncome = sum(recordedIncomes)
-  const knownFare = sum(incomeRows.map((row) => Number(row.fare || 0)))
-  const knownBonus = sum(incomeRows.map((row) => Number(row.bonus || 0)))
-  const knownTip = sum(incomeRows.map((row) => Number(row.tip || 0)))
+  const knownFare = sum(orderedIncomeRows.map((row) => Number(row.fare || 0)))
+  const knownBonus = sum(orderedIncomeRows.map((row) => Number(row.bonus || 0)))
+  const knownTip = sum(orderedIncomeRows.map((row) => Number(row.tip || 0)))
   const knownFuelCost = sum(fuelRows.map((row) => Number(row.fuel_cost)))
   const knownDistance = sum(distanceRows.map((row) => Number(row.distance_km)))
   const knownFuelConsumed = sum(literRows.map((row) => Number(row.fuel_consumed)))
@@ -113,7 +116,7 @@ export function aggregateRows(rows) {
     : distanceRows.length === 0 ? null : knownDistance
 
   const afterFuelRows = rows.filter((row) =>
-    getOrderCount(row) > 0 &&
+    getIncome(row) !== null &&
     numberOrNull(row.fuel_cost) !== null
   )
   const knownSubsetAfterFuel = sum(afterFuelRows.map((row) =>
@@ -153,25 +156,22 @@ export function aggregateRows(rows) {
     distance_known_subset: eligible === 0 || distanceRows.length > 0
       ? knownDistance
       : null,
-    completed_shifts: eligible,
+    completed_shifts: rows.filter((row) => row.status === 'completed').length,
     total_orders: totalOrders,
     income_coverage: incomeCoverage,
     fuel_coverage: fuelCoverage,
     distance_coverage: distanceCoverage,
     fuel_consumed_coverage: fuelConsumedCoverage,
     warnings: [
-      ...(missingIncome > 0
-        ? ['Một số ca chưa có đơn được ghi nhận; tổng thu nhập chưa xác định.']
-        : []),
       ...(eligible > 0 && missingFuel > 0
-        ? ['Một số ca chưa có snapshot chi phí nhiên liệu.']
+        ? ['Một số ca chưa có dữ liệu chi phí nhiên liệu nên chưa thể tổng hợp đầy đủ chi phí.']
         : []),
     ],
   }
 }
 
 export function buildEfficiency(rows) {
-  const withRecordedIncome = (row) => getOrderCount(row) > 0
+  const withRecordedIncome = (row) => getIncome(row) !== null
   const hasDistance = (row) => numberOrNull(row.distance_km) !== null
   const hasFuelCost = (row) => numberOrNull(row.fuel_cost) !== null
   const hasFuelConsumed = (row) => numberOrNull(row.fuel_consumed) !== null
@@ -260,7 +260,7 @@ async function getCompletedShifts(env, userId, range) {
 async function getCurrentShift(env, userId) {
   return env.DB.prepare(`
     WITH active_shift AS (
-      SELECT id, start_km, started_at
+      SELECT id, start_km, started_at, status
       FROM shifts
       WHERE user_id = ? AND status = 'active'
       LIMIT 1
@@ -279,7 +279,7 @@ async function getCurrentShift(env, userId) {
   `).bind(userId).first()
 }
 
-function summarizeDaily(rows, dates) {
+export function summarizeDaily(rows, dates) {
   const byDate = new Map()
   for (const row of rows) {
     if (!byDate.has(row.local_date)) byDate.set(row.local_date, [])
@@ -292,9 +292,7 @@ function summarizeDaily(rows, dates) {
     const dailyAfterFuelPerKm = buildEfficiency(shifts).after_fuel_per_km
     const dailyIncomeAfterFuel = shifts.length === 0
       ? 0
-      : totals.fuel_coverage.valid_shifts === shifts.length
-        ? (totals.total_income_known_subset ?? 0) - totals.fuel_cost
-        : null
+      : totals.income_after_fuel
     return {
       date,
       total_income: totals.total_income,
@@ -403,9 +401,18 @@ export async function handleDashboardSummary(env, user, period) {
     getCompletedShifts(env, user.id, ranges.today),
     getCurrentShift(env, user.id),
   ])
-  const current = aggregateRows(currentRows)
+  const activeShiftRow = currentShift
+    ? { ...currentShift, local_date: ranges.today.startDate }
+    : null
+  const currentPeriodRows = activeShiftRow
+    ? [...currentRows, activeShiftRow]
+    : currentRows
+  const todayPeriodRows = activeShiftRow
+    ? [...todayRows, activeShiftRow]
+    : todayRows
+  const current = aggregateRows(currentPeriodRows)
   const previous = aggregateRows(previousRows)
-  const today = buildSummaryBlock(todayRows)
+  const today = buildSummaryBlock(todayPeriodRows)
 
   return json({
     success: true,
@@ -473,7 +480,7 @@ export async function handleDashboardSummary(env, user, period) {
       },
       income_after_fuel: compareMetric(current.income_after_fuel, previous.income_after_fuel),
     },
-    daily: summarizeDaily(currentRows, ranges.daily),
+    daily: summarizeDaily(currentPeriodRows, ranges.daily),
     income_breakdown: {
       fare: current.fare,
       bonus: current.bonus,
@@ -493,7 +500,7 @@ export async function handleDashboardSummary(env, user, period) {
         coverage: current.income_coverage,
       },
     },
-    efficiency: buildEfficiency(currentRows),
+    efficiency: buildEfficiency(currentPeriodRows),
     data_quality: {
       total_completed_shifts: current.completed_shifts,
       income: {

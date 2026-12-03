@@ -136,21 +136,22 @@ function MetricCard({ label, value, unit, hint, coverage, showCoverage = false, 
 }
 
 function DataQualityNotice({ data }) {
-  const warnings = data?.data_quality?.warnings || []
-  const hasMissingIncome = data?.data_quality?.income?.coverage?.missing_shifts > 0
-  const hasPartial = warnings.length > 0
-  if (!hasPartial && !hasMissingIncome) return null
+  const warnings = [...new Set(data?.data_quality?.warnings || [])]
+  if (warnings.length === 0) return null
 
   return (
     <div className="dashboard-notice" role="status">
       {warnings.map((warning) => <p key={warning}>{warning}</p>)}
-      {hasMissingIncome && (
-        <p>
-          Thu nhập ở đây là số tiền đã ghi nhận; hệ thống không thể xác nhận
-          rằng mọi đơn của ca đã được nhập.
-        </p>
-      )}
     </div>
+  )
+}
+
+function IncomeCalculationNote() {
+  return (
+    <aside className="dashboard-info-note" role="note">
+      Thu nhập được tính dựa trên các đơn hàng đã ghi nhận. Hệ thống không thể xác minh
+      tất cả đơn hàng thực tế trong ca đã được nhập đầy đủ.
+    </aside>
   )
 }
 
@@ -428,7 +429,7 @@ export default function DashboardModal({ onClose }) {
                       <MetricCard label="Thưởng" value={formatCurrency(data.income_breakdown?.known_subset?.bonus)} />
                       <MetricCard label="Típ" value={formatCurrency(data.income_breakdown?.known_subset?.tip)} />
                     </div>
-                    <DataQualityNotice data={data} />
+                    <IncomeCalculationNote />
                   </>
                 )}
               </StatusSection>

@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createPortal } from 'react-dom'
 import { useFeedback } from '../../components/FeedbackContext'
 import { mileageApi, getStoredToken, storeToken } from './mileageService'
+import { INVALID_ODO_MESSAGE, validateOdo } from './odoValidation'
 import './Mileage.css'
 
 const MileageContext = createContext(null)
@@ -281,6 +282,48 @@ function formatVnd(value) {
   return `${Math.round(Number(value)).toLocaleString('vi-VN')} đ`
 }
 
+function getOrdersSignature(orders) {
+  return JSON.stringify(orders.map((order) => [
+    order.id,
+    order.created_at,
+    order.fare,
+    order.bonus,
+    order.tip,
+    order.total_income,
+  ]))
+}
+
+function preventInvalidOdoKey(event, setError) {
+  if (
+    event.key.length === 1 &&
+    !/^\d$/.test(event.key) &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey
+  ) {
+    event.preventDefault()
+    setError(INVALID_ODO_MESSAGE)
+  }
+}
+
+function preventInvalidOdoInput(event, setError) {
+  if (event.data && !/^\d+$/.test(event.data)) {
+    event.preventDefault()
+    setError(INVALID_ODO_MESSAGE)
+  }
+}
+
+function preventInvalidOdoPaste(event, setError, minimum) {
+  const pasted = event.clipboardData?.getData('text')
+  if (typeof pasted !== 'string') return
+
+  const validation = validateOdo(pasted, minimum)
+  if (!validation.valid) {
+    event.preventDefault()
+    if (validation.error) setError(validation.error)
+  }
+}
+
 function formatFuel(value) {
   if (value === null || value === undefined || value === '') return '—'
 
@@ -331,10 +374,16 @@ function MileagePanel({ onClose }) {
   const [lastShiftMessage, setLastShiftMessage] = useState('')
 
   const [orders, setOrders] = useState([])
+  const [ordersLoadedShiftId, setOrdersLoadedShiftId] = useState(null)
+  const [confirmNoOrders, setConfirmNoOrders] = useState(false)
   const [orderFare, setOrderFare] = useState('')
   const [orderBonus, setOrderBonus] = useState('')
   const [orderTip, setOrderTip] = useState('')
   const [orderBusy, setOrderBusy] = useState(false)
+  const ordersSignatureRef = useRef('[]')
+  const ordersShiftIdRef = useRef(null)
+  const ordersVersionRef = useRef(0)
+  const orderLoadRequestRef = useRef(0)
 
   const [overview, setOverview] = useState(null)
   const [users, setUsers] = useState([])
@@ -370,8 +419,14 @@ function MileagePanel({ onClose }) {
   const [vehicleBusy, setVehicleBusy] = useState(false)
   
   const [preview, setPreview] = useState(null)
+  const [previewOrdersVersion, setPreviewOrdersVersion] = useState(null)
   const [manualMode, setManualMode] = useState(false)
   const [manualPrice, setManualPrice] = useState('')
+
+  const clearPreview = () => {
+    setPreview(null)
+    setPreviewOrdersVersion(null)
+  }
 
   const loadHistory = useCallback(async () => {
     const result = await mileageApi.shifts(token, 200)
@@ -591,7 +646,7 @@ function MileagePanel({ onClose }) {
   
       setVehicle(result.vehicle)
       setMessage('Đã lưu cấu hình xe.')
-      setPreview(null)
+      clearPreview()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -601,9 +656,15 @@ function MileagePanel({ onClose }) {
 
   const handleStart = async (event) => {
     event.preventDefault()
+    const odo = validateOdo(startKm)
+    if (!odo.valid) {
+      if (odo.error) setError(odo.error)
+      return
+    }
+
     setBusy(true); setError(''); setMessage('')
     try {
-      await startShift(Number(startKm))
+      await startShift(odo.value)
       setStartKm('')
       setMessage('Đã bắt đầu ca làm việc.')
     } catch (err) { setError(err.message) }
@@ -626,7 +687,16 @@ function MileagePanel({ onClose }) {
         return
       }
 
-      setStartKm(String(lastShift.end_km))
+      const previousOdo = String(lastShift.end_km)
+      const odo = validateOdo(previousOdo)
+      if (!odo.valid) {
+        setLastShiftMessage(
+          'ODO ca trước không phải số nguyên hợp lệ. Vui lòng nhập ODO hiện tại bằng số nguyên.'
+        )
+        return
+      }
+
+      setStartKm(previousOdo)
 
       setLastShiftMessage(
         `Đã lấy ODO cuối ca trước: ${formatKm(lastShift.end_km)}`
@@ -638,26 +708,70 @@ function MileagePanel({ onClose }) {
     }
   }
 
-  const loadOrders = useCallback(async (shiftId = currentShift?.id) => {
-    if (!shiftId) {
-      setOrders([])
-      return
+  const replaceOrders = useCallback((nextOrders, shiftId) => {
+    const updatedOrders = Array.isArray(nextOrders) ? nextOrders : []
+    const signature = getOrdersSignature(updatedOrders)
+    const changed = signature !== ordersSignatureRef.current ||
+      shiftId !== ordersShiftIdRef.current
+
+    if (changed) {
+      ordersVersionRef.current += 1
+      setPreview(null)
+      setPreviewOrdersVersion(null)
+      setConfirmNoOrders(false)
     }
 
+    ordersSignatureRef.current = signature
+    ordersShiftIdRef.current = shiftId
+    setOrders(updatedOrders)
+    setOrdersLoadedShiftId(shiftId)
+    return updatedOrders
+  }, [])
+
+  const invalidateOrderState = () => {
+    orderLoadRequestRef.current += 1
+    ordersVersionRef.current += 1
+    setOrdersLoadedShiftId(null)
+    setPreview(null)
+    setPreviewOrdersVersion(null)
+    setConfirmNoOrders(false)
+  }
+
+  const loadOrders = useCallback(async (shiftId) => {
+    const requestId = ++orderLoadRequestRef.current
+    if (!shiftId) return []
+
     const result = await mileageApi.shiftOrders(token, shiftId)
-    setOrders(result.orders || [])
-  }, [token, currentShift?.id])
+    if (requestId !== orderLoadRequestRef.current) return []
+    return replaceOrders(result.orders || [], shiftId)
+  }, [token, replaceOrders])
 
   useEffect(() => {
     if (!currentShift?.id) {
-      setOrders([])
+      orderLoadRequestRef.current += 1
       return
     }
 
     loadOrders(currentShift.id).catch((err) => {
       setError(err.message)
     })
-  }, [currentShift?.id, loadOrders])
+  }, [currentShift?.id, loadOrders, replaceOrders, setError])
+
+  const validateOrderConfirmation = () => {
+    if (ordersLoadedShiftId !== currentShift?.id) {
+      setError('Đang tải danh sách đơn hàng. Vui lòng thử lại.')
+      return false
+    }
+    if (orderBusy) {
+      setError('Đang cập nhật danh sách đơn hàng. Vui lòng thử lại.')
+      return false
+    }
+    if (orders.length === 0 && !confirmNoOrders) {
+      setError('Vui lòng xác nhận ca này thực sự không phát sinh đơn hàng.')
+      return false
+    }
+    return true
+  }
 
   const handleAddOrder = async (event) => {
     event.preventDefault()
@@ -702,6 +816,7 @@ function MileagePanel({ onClose }) {
         order
       )
 
+      invalidateOrderState()
       await loadOrders(currentShift.id)
 
       setOrderFare('')
@@ -727,6 +842,7 @@ function MileagePanel({ onClose }) {
         setOrderBusy(true)
         try {
           await mileageApi.deleteShiftOrder(token, order.id)
+          invalidateOrderState()
           await loadOrders(currentShift.id)
           toast.success('Đã xóa đơn hàng.')
         } finally {
@@ -738,17 +854,25 @@ function MileagePanel({ onClose }) {
 
   const handleEnd = async (event) => {
     event.preventDefault()
+    const odo = validateOdo(endKm, currentShift.start_km)
+    if (!odo.valid) {
+      if (odo.error) setError(odo.error)
+      return
+    }
+    if (!validateOrderConfirmation()) return
+
+    const ordersVersion = ordersVersionRef.current
   
     setBusy(true)
     setError('')
     setMessage('')
-    setPreview(null)
+    clearPreview()
   
     try {
       const result = await mileageApi.previewFuel(
         token,
         currentShift.id,
-        Number(endKm)
+        odo.value
       )
   
       if (!result.price_available) {
@@ -758,9 +882,15 @@ function MileagePanel({ onClose }) {
         )
         return
       }
+
+      if (ordersVersion !== ordersVersionRef.current) {
+        setError('Danh sách đơn đã thay đổi. Vui lòng xem trước chi phí lại.')
+        return
+      }
   
       setManualMode(false)
       setPreview(result)
+      setPreviewOrdersVersion(ordersVersion)
     } catch (err) {
       setManualMode(true)
       setError(err.message)
@@ -770,6 +900,13 @@ function MileagePanel({ onClose }) {
   }
   
   const handleManualPreview = async () => {
+    const odo = validateOdo(endKm, currentShift.start_km)
+    if (!odo.valid) {
+      if (odo.error) setError(odo.error)
+      return
+    }
+    if (!validateOrderConfirmation()) return
+
     const price = Number(manualPrice)
   
     if (!Number.isFinite(price) || price <= 0) {
@@ -777,23 +914,30 @@ function MileagePanel({ onClose }) {
       return
     }
   
+    const ordersVersion = ordersVersionRef.current
     setBusy(true)
     setError('')
-    setPreview(null)
+    clearPreview()
   
     try {
       const result = await mileageApi.previewFuel(
         token,
         currentShift.id,
-        Number(endKm),
+        odo.value,
         price
       )
   
       if (!result.price_available) {
         throw new Error(result.error || 'Không thể tính chi phí.')
       }
+
+      if (ordersVersion !== ordersVersionRef.current) {
+        setError('Danh sách đơn đã thay đổi. Vui lòng xem trước chi phí lại.')
+        return
+      }
   
       setPreview(result)
+      setPreviewOrdersVersion(ordersVersion)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -802,8 +946,19 @@ function MileagePanel({ onClose }) {
   }
   
   const handleConfirmEnd = async () => {
+    const odo = validateOdo(endKm, currentShift.start_km)
+    if (!odo.valid) {
+      if (odo.error) setError(odo.error)
+      return
+    }
+    if (!validateOrderConfirmation()) return
     if (!preview?.quote_token) {
       setError('Vui lòng xem trước chi phí trước khi xác nhận.')
+      return
+    }
+    if (previewOrdersVersion !== ordersVersionRef.current) {
+      clearPreview()
+      setError('Danh sách đơn đã thay đổi. Vui lòng xem trước chi phí lại.')
       return
     }
   
@@ -813,12 +968,13 @@ function MileagePanel({ onClose }) {
     try {
       const shift = await endShift(
         currentShift.id,
-        Number(endKm),
+        odo.value,
         preview.quote_token
       )
   
       setEndKm('')
-      setPreview(null)
+      clearPreview()
+      setConfirmNoOrders(false)
       setManualPrice('')
       setManualMode(false)
   
@@ -831,7 +987,7 @@ function MileagePanel({ onClose }) {
       setError(err.message)
   
       if (err.message.includes('Cấu hình xe đã thay đổi')) {
-        setPreview(null)
+        clearPreview()
         setManualMode(false)
       }
     } finally {
@@ -977,7 +1133,7 @@ function MileagePanel({ onClose }) {
                 value={fuelType}
                 onChange={(event) => {
                   setFuelType(event.target.value)
-                  setPreview(null)
+                  clearPreview()
                 }}
               >
                 <option value="Dầu hỏa 2-K">Dầu hỏa 2-K</option>
@@ -1022,7 +1178,7 @@ function MileagePanel({ onClose }) {
                 value={fuelEfficiency}
                 onChange={(event) => {
                   setFuelEfficiency(event.target.value)
-                  setPreview(null)
+                  clearPreview()
                 }}
                 placeholder="Ví dụ: 45"
               />
@@ -1155,24 +1311,43 @@ function MileagePanel({ onClose }) {
                   
                     <input
                       id="mileage-end-km"
-                      type="number"
-                      inputMode="decimal"
-                      min={currentShift.start_km}
-                      max="10000000"
-                      step="0.1"
+                      type="text"
+                      inputMode="numeric"
                       required
                       value={endKm}
+                      onKeyDown={(event) => preventInvalidOdoKey(event, setError)}
+                      onBeforeInput={(event) => preventInvalidOdoInput(event, setError)}
+                      onPaste={(event) => preventInvalidOdoPaste(event, setError, currentShift.start_km)}
                       onChange={(event) => {
-                        setEndKm(event.target.value)
-                        setPreview(null)
+                        const value = event.target.value
+                        setEndKm(value)
+                        clearPreview()
+                        const odo = validateOdo(value, currentShift.start_km)
+                        if (odo.error) setError(odo.error)
                       }}
-                      placeholder="Ví dụ: 12642.5"
+                      placeholder="Ví dụ: 12642"
                     />
+
+                    {ordersLoadedShiftId === currentShift.id && orders.length === 0 && (
+                      <div className="mileage-no-orders-confirmation">
+                        <p>Ca này hiện chưa có đơn hàng.</p>
+                        <label htmlFor="mileage-no-orders-confirmed">
+                          <input
+                            id="mileage-no-orders-confirmed"
+                            type="checkbox"
+                            checked={confirmNoOrders}
+                            disabled={busy || orderBusy}
+                            onChange={(event) => setConfirmNoOrders(event.target.checked)}
+                          />
+                          <span>Tôi xác nhận ca này thực sự không phát sinh đơn hàng.</span>
+                        </label>
+                      </div>
+                    )}
                   
                     <button
                       className="mileage-primary-button"
                       type="submit"
-                      disabled={busy || endKm === ''}
+                      disabled={busy || orderBusy || endKm === '' || ordersLoadedShiftId !== currentShift.id}
                     >
                       {busy ? 'Đang tính...' : 'Xem trước chi phí'}
                     </button>
@@ -1193,7 +1368,7 @@ function MileagePanel({ onClose }) {
                         value={manualPrice}
                         onChange={(event) => {
                           setManualPrice(event.target.value)
-                          setPreview(null)
+                          clearPreview()
                         }}
                         placeholder="Ví dụ: 20000"
                       />
@@ -1201,7 +1376,7 @@ function MileagePanel({ onClose }) {
                       <button
                         type="button"
                         className="mileage-primary-button"
-                        disabled={busy || manualPrice === ''}
+                        disabled={busy || orderBusy || manualPrice === '' || ordersLoadedShiftId !== currentShift.id}
                         onClick={handleManualPreview}
                       >
                         Tính lại chi phí
@@ -1220,7 +1395,7 @@ function MileagePanel({ onClose }) {
                           onClick={() => {
                             setManualPrice(String(preview.preview.fuel_price))
                             setManualMode(true)
-                            setPreview(null)
+                            clearPreview()
                           }}
                         >
                           Chỉnh sửa giá thủ công
@@ -1269,7 +1444,7 @@ function MileagePanel({ onClose }) {
                       <button
                         type="button"
                         className="mileage-danger-button"
-                        disabled={busy}
+                        disabled={busy || orderBusy}
                         onClick={handleConfirmEnd}
                       >
                         {busy ? 'Đang xác nhận...' : 'Xác nhận kết thúc ca'}
@@ -1294,15 +1469,20 @@ function MileagePanel({ onClose }) {
 
                   <input
                     id="mileage-start-km"
-                    type="number"
-                    inputMode="decimal"
-                    min="0"
-                    max="10000000"
-                    step="0.1"
+                    type="text"
+                    inputMode="numeric"
                     required
                     value={startKm}
-                    onChange={(event) => setStartKm(event.target.value)}
-                    placeholder="Ví dụ: 12580.5"
+                    onKeyDown={(event) => preventInvalidOdoKey(event, setError)}
+                    onBeforeInput={(event) => preventInvalidOdoInput(event, setError)}
+                    onPaste={(event) => preventInvalidOdoPaste(event, setError)}
+                    onChange={(event) => {
+                      const value = event.target.value
+                      setStartKm(value)
+                      const odo = validateOdo(value)
+                      if (odo.error) setError(odo.error)
+                    }}
+                    placeholder="Ví dụ: 12580"
                   />
 
                   <button

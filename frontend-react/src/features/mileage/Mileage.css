@@ -574,6 +574,41 @@
   margin: 0;
 }
 
+.mileage-no-orders-confirmation {
+  display: grid;
+  gap: 7px;
+  padding: 11px 12px;
+  border: 1px solid var(--border, #dceaf4);
+  border-radius: 9px;
+  background: var(--background, #f7fbfe);
+}
+
+.mileage-no-orders-confirmation p {
+  margin: 0;
+  color: var(--text-strong, var(--text, #183b56));
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.mileage-form .mileage-no-orders-confirmation label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.mileage-form .mileage-no-orders-confirmation input[type="checkbox"] {
+  flex: 0 0 18px;
+  width: 18px;
+  min-height: 18px;
+  margin: 1px 0 0;
+  padding: 0;
+  accent-color: #2389d5;
+}
+
 .mileage-form .mileage-primary-button,
 .mileage-form .mileage-danger-button {
   margin-top: 3px;
