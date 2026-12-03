@@ -364,6 +364,7 @@ function MileagePanel({ onClose }) {
   const [tab, setTab] = useState('shift')
   const [startKm, setStartKm] = useState('')
   const [endKm, setEndKm] = useState('')
+  const [endOdoError, setEndOdoError] = useState('')
   const [history, setHistory] = useState([])
 
   const [selectedHistoryShiftId, setSelectedHistoryShiftId] = useState(null)
@@ -1315,18 +1316,26 @@ function MileagePanel({ onClose }) {
                       inputMode="numeric"
                       required
                       value={endKm}
-                      onKeyDown={(event) => preventInvalidOdoKey(event, setError)}
-                      onBeforeInput={(event) => preventInvalidOdoInput(event, setError)}
-                      onPaste={(event) => preventInvalidOdoPaste(event, setError, currentShift.start_km)}
+                      aria-invalid={Boolean(endOdoError)}
+                      aria-describedby="mileage-end-odo-hint mileage-end-odo-error"
+                      onKeyDown={(event) => preventInvalidOdoKey(event, setEndOdoError)}
+                      onBeforeInput={(event) => preventInvalidOdoInput(event, setEndOdoError)}
+                      onPaste={(event) => preventInvalidOdoPaste(event, setEndOdoError, currentShift.start_km)}
                       onChange={(event) => {
                         const value = event.target.value
                         setEndKm(value)
                         clearPreview()
                         const odo = validateOdo(value, currentShift.start_km)
-                        if (odo.error) setError(odo.error)
+                        setEndOdoError(odo.error || '')
                       }}
                       placeholder="Ví dụ: 12642"
                     />
+                    <small id="mileage-end-odo-hint" className="mileage-hint">
+                      ODO phải là số nguyên, không có phần thập phân và không được nhỏ hơn ODO đầu ca.
+                    </small>
+                    <small id="mileage-end-odo-error" className="mileage-odo-error" aria-live="polite">
+                      {endOdoError}
+                    </small>
 
                     {ordersLoadedShiftId === currentShift.id && orders.length === 0 && (
                       <div className="mileage-no-orders-confirmation">
@@ -1452,7 +1461,7 @@ function MileagePanel({ onClose }) {
                     </div>
                   )}
 
-                <p className="mileage-hint">Không thể kết thúc ca bằng ODO nhỏ hơn ODO đầu ca. Bạn chỉ có thể mở ca mới sau khi chốt ca hiện tại.</p>
+                <p className="mileage-hint">Bạn chỉ có thể mở ca mới sau khi chốt ca hiện tại.</p>
               </>
             ) : (
               <>
