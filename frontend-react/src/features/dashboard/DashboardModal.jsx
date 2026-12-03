@@ -146,9 +146,10 @@ function DataQualityNotice({ data }) {
   )
 }
 
-function IncomeCalculationNote() {
+function IncomeCalculationNote({ partial }) {
   return (
     <aside className="dashboard-info-note" role="note">
+      {partial && 'Một số ca chưa có dữ liệu thu nhập; phần phân rã bên trên chỉ gồm số tiền đã ghi nhận. '}
       Thu nhập được tính dựa trên các đơn hàng đã ghi nhận. Hệ thống không thể xác minh
       tất cả đơn hàng thực tế trong ca đã được nhập đầy đủ.
     </aside>
@@ -313,19 +314,37 @@ export default function DashboardModal({ onClose }) {
                         label="Thu nhập"
                         value={formatCurrency(data.period_summary?.total_income)}
                         hint={data.period_summary?.total_income === null
-                          ? `Đã ghi nhận một phần: ${formatCurrency(data.period_summary?.total_income_known_subset)}`
+                          ? data.period_summary?.total_income_known_subset === null
+                            ? 'Chưa có dữ liệu thu nhập hợp lệ.'
+                            : `Đã ghi nhận một phần: ${formatCurrency(data.period_summary?.total_income_known_subset)}`
                           : 'Tổng thu nhập của các đơn đã ghi nhận'}
+                        coverage={data.period_summary?.data_quality?.income?.coverage}
+                        showCoverage
                       />
                       <MetricCard
                         label="Chi phí nhiên liệu"
                         value={formatCurrency(data.period_summary?.fuel_cost)}
                         hint={data.period_summary?.fuel_cost === null
-                          ? 'Chưa có dữ liệu nhiên liệu hợp lệ.'
+                          ? data.period_summary?.fuel_cost_known_subset === null
+                            ? 'Chưa có dữ liệu nhiên liệu hợp lệ.'
+                            : `Đã ghi nhận một phần: ${formatCurrency(data.period_summary?.fuel_cost_known_subset)}`
                           : data.data_quality?.fuel?.coverage?.missing_shifts > 0
                             ? 'Tổng chi phí của các ca có dữ liệu; một số ca còn thiếu.'
                             : 'Từ dữ liệu đã chốt trong ca.'}
+                        coverage={data.period_summary?.data_quality?.fuel?.coverage}
+                        showCoverage
                       />
-                      <MetricCard label="Quãng đường" value={`${formatNumber(data.period_summary?.distance_km)} km`} />
+                      <MetricCard
+                        label="Quãng đường"
+                        value={`${formatNumber(data.period_summary?.distance_km)} km`}
+                        hint={data.period_summary?.distance_km === null
+                          ? data.period_summary?.distance_known_subset === null
+                            ? 'Chưa có dữ liệu quãng đường hợp lệ.'
+                            : `Đã ghi nhận một phần: ${formatNumber(data.period_summary?.distance_known_subset)} km`
+                          : undefined}
+                        coverage={data.period_summary?.data_quality?.distance?.coverage}
+                        showCoverage
+                      />
                       <MetricCard
                         label="Số đơn/Số ca làm việc"
                         value={`${formatNumber(data.period_summary?.total_orders, 0)}/${formatNumber(data.period_summary?.completed_shifts, 0)}`}
@@ -412,7 +431,20 @@ export default function DashboardModal({ onClose }) {
                     {data.daily?.length > 0
                       ? (
                         <AreaLineChart
-                          data={data.daily}
+                          data={data.daily.map((day) => {
+                            const incomeCoverage = day.data_quality?.income?.coverage
+                            const fuelCoverage = day.data_quality?.fuel?.coverage
+                            const hasShifts = (incomeCoverage?.eligible_shifts ?? 0) > 0
+                            return {
+                              ...day,
+                              total_income_incomplete: hasShifts && incomeCoverage.missing_shifts > 0,
+                              fuel_cost_incomplete: hasShifts && fuelCoverage?.missing_shifts > 0,
+                              income_after_fuel_incomplete: hasShifts && (
+                                incomeCoverage.missing_shifts > 0 ||
+                                fuelCoverage?.missing_shifts > 0
+                              ),
+                            }
+                          })}
                           xKey="date"
                           formatX={formatDate}
                           unit="VND"
@@ -429,7 +461,9 @@ export default function DashboardModal({ onClose }) {
                       <MetricCard label="Thưởng" value={formatCurrency(data.income_breakdown?.known_subset?.bonus)} />
                       <MetricCard label="Típ" value={formatCurrency(data.income_breakdown?.known_subset?.tip)} />
                     </div>
-                    <IncomeCalculationNote />
+                    <IncomeCalculationNote
+                      partial={data.income_breakdown?.data_quality?.coverage?.missing_shifts > 0}
+                    />
                   </>
                 )}
               </StatusSection>
@@ -492,7 +526,7 @@ export default function DashboardModal({ onClose }) {
 
                         return {
                           ...day,
-                          income_after_fuel_per_km: incomplete ? 0 : metric ?? 0,
+                          income_after_fuel_per_km: incomplete ? null : metric ?? 0,
                           income_after_fuel_per_km_incomplete: incomplete,
                         }
                       })}

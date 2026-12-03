@@ -28,8 +28,10 @@ function ChartTooltip({ active, payload, label, unit }) {
       <strong>{label}</strong>
       {payload.map((item) => (
         <div key={item.dataKey} style={{ color: item.color }}>
-          {item.name}: {formatValue(item.value, item.payload?.[`${item.dataKey}_unit`] || unit)}
-          {item.payload?.[`${item.dataKey}_incomplete`] ? ' · Dữ liệu chưa đầy đủ' : ''}
+          {item.name}:{' '}
+          {item.payload?.[`${item.dataKey}_incomplete`]
+            ? 'Chưa đủ dữ liệu'
+            : formatValue(item.value, item.payload?.[`${item.dataKey}_unit`] || unit)}
         </div>
       ))}
     </div>
@@ -98,7 +100,7 @@ export default function AreaLineChart({
                 ? formatCurrency(value, '')
                 : Number(value).toLocaleString('vi-VN', { notation: 'compact' })}
             />
-            <Tooltip content={<ChartTooltip unit={unit} />} />
+            <Tooltip filterNull={false} content={<ChartTooltip unit={unit} />} />
             {series.filter((item) => visible[item.key]).map((item) => (
               type === 'line'
                 ? (

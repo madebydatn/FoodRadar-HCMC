@@ -66,10 +66,43 @@ test('fuel warning appears only when a fuel snapshot is missing', () => {
   const missingFuel = aggregateRows([shift({ fuel_cost: null })])
   const complete = aggregateRows([shift()])
 
+  assert.equal(missingFuel.fuel_cost, null)
+  assert.equal(missingFuel.fuel_cost_known_subset, null)
   assert.deepEqual(missingFuel.warnings, [
     'Một số ca chưa có dữ liệu chi phí nhiên liệu nên chưa thể tổng hợp đầy đủ chi phí.',
   ])
   assert.deepEqual(complete.warnings, [])
+})
+
+test('partial fuel and distance totals stay unknown while known subsets remain available', () => {
+  const totals = aggregateRows([
+    shift({ fuel_cost: 100000, distance_km: 10 }),
+    shift({ fuel_cost: null, distance_km: null }),
+  ])
+
+  assert.equal(totals.fuel_cost, null)
+  assert.equal(totals.fuel_cost_known_subset, 100000)
+  assert.equal(totals.fuel_coverage.valid_shifts, 1)
+  assert.equal(totals.fuel_coverage.missing_shifts, 1)
+  assert.equal(totals.distance_km, null)
+  assert.equal(totals.distance_known_subset, 10)
+  assert.equal(totals.distance_coverage.valid_shifts, 1)
+  assert.equal(totals.distance_coverage.missing_shifts, 1)
+  assert.equal(totals.income_after_fuel, null)
+})
+
+test('an empty period has zero totals, including net income', () => {
+  const totals = aggregateRows([])
+  const daily = summarizeDaily([], ['2026-12-03'])[0]
+
+  assert.equal(totals.total_income, 0)
+  assert.equal(totals.fuel_cost, 0)
+  assert.equal(totals.distance_km, 0)
+  assert.equal(totals.income_after_fuel, 0)
+  assert.equal(totals.income_after_fuel_known_subset, 0)
+  assert.equal(daily.total_income, 0)
+  assert.equal(daily.fuel_cost, 0)
+  assert.equal(daily.income_after_fuel, 0)
 })
 
 test('active shift without orders remains missing income', () => {
@@ -142,6 +175,26 @@ test('two completed shifts aggregate zero income and per-kilometre coverage', ()
   assert.equal(efficiency.after_fuel_per_km.coverage.missing_shifts, 0)
 })
 
+test('per-kilometre and fuel economy metrics exclude zero denominators from coverage', () => {
+  const efficiency = buildEfficiency([
+    shift({
+      order_count: 1,
+      fare: 500000,
+      fuel_cost: 100000,
+      distance_km: 0,
+      fuel_consumed: 0,
+    }),
+  ])
+
+  assert.equal(efficiency.income_per_km.value, null)
+  assert.equal(efficiency.income_per_km.coverage.valid_shifts, 0)
+  assert.equal(efficiency.income_per_km.coverage.missing_shifts, 1)
+  assert.equal(efficiency.fuel_cost_per_km.value, null)
+  assert.equal(efficiency.after_fuel_per_km.value, null)
+  assert.equal(efficiency.fuel_economy.value, null)
+  assert.equal(efficiency.fuel_economy.coverage.valid_shifts, 0)
+})
+
 test('daily net income requires complete income and fuel coverage', () => {
   const rows = [
     shift({ order_count: 1, fare: 500000, fuel_cost: 100000 }),
@@ -189,7 +242,7 @@ test('daily summaries keep historical and multi-day shift totals separate', () =
   )
 })
 
-test('dashboard summary includes an active zero-order shift as incomplete income', async () => {
+test('dashboard summary keeps active shifts separate from completed-period statistics', async () => {
   const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const completedRows = [
     shift({
@@ -224,16 +277,19 @@ test('dashboard summary includes an active zero-order shift as incomplete income
   const response = await handleDashboardSummary(env, { id: 'driver' }, 'today')
   const summary = await response.json()
 
-  assert.equal(summary.period_summary.total_income, null)
+  assert.equal(summary.period_summary.total_income, 500000)
   assert.equal(summary.period_summary.total_income_known_subset, 500000)
   assert.deepEqual(summary.period_summary.data_quality.income.coverage, {
     valid_shifts: 2,
-    eligible_shifts: 3,
-    missing_shifts: 1,
-    coverage_percent: 66.67,
+    eligible_shifts: 2,
+    missing_shifts: 0,
+    coverage_percent: 100,
   })
   assert.equal(summary.period_summary.completed_shifts, 2)
-  assert.equal(summary.period_summary.income_after_fuel, null)
-  assert.equal(summary.daily[0].total_income, null)
-  assert.equal(summary.daily[0].income_after_fuel, null)
+  assert.equal(summary.period_summary.fuel_cost, 150000)
+  assert.equal(summary.period_summary.income_after_fuel, 350000)
+  assert.equal(summary.daily[0].total_income, 500000)
+  assert.equal(summary.daily[0].income_after_fuel, 350000)
+  assert.equal(summary.current_shift.active, true)
+  assert.equal(summary.current_shift.total_income, null)
 })
