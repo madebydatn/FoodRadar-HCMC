@@ -259,11 +259,31 @@
   font-weight: 650;
 }
 
+.dashboard-comparison-periods {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 3px;
+  line-height: 1.45;
+}
+
+.dashboard-comparison-periods p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-comparison-periods strong {
+  color: var(--text-strong);
+  font-weight: 650;
+}
+
 .dashboard-comparison-row {
   display: grid;
   width: 100%;
   min-width: 0;
   gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 
 .dashboard-comparison-row > strong,
@@ -281,6 +301,11 @@
 .dashboard-comparison-row > small {
   color: var(--muted);
   font-size: 10px;
+}
+
+.dashboard-comparison-row > .dashboard-comparison-result {
+  color: var(--text-strong);
+  font-weight: 650;
 }
 
 .dashboard-current-shift {

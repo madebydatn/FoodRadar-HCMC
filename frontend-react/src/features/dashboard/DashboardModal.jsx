@@ -5,6 +5,11 @@ import { mileageApi } from '../mileage/mileageService'
 import AreaLineChart from './components/AreaLineChart'
 import DemandMatrix from './components/DemandMatrix'
 import SectionState from './components/SectionState'
+import {
+  formatComparisonPercent as formatComparisonPercentLabel,
+  formatComparisonPeriods,
+  hasCoverageDenominator,
+} from './comparisonHelpers'
 import { formatCurrency } from './formatCurrency'
 import './dashboard.css'
 
@@ -38,6 +43,9 @@ function formatPercent(value) {
 }
 
 function formatCoverage(coverage) {
+  const isEmptyCoverage = coverage?.valid_shifts === 0 &&
+    coverage?.eligible_shifts === 0 &&
+    coverage?.missing_shifts === 0
   if (
     !coverage ||
     !Number.isSafeInteger(coverage.valid_shifts) ||
@@ -45,7 +53,9 @@ function formatCoverage(coverage) {
     !Number.isSafeInteger(coverage.missing_shifts) ||
     coverage.valid_shifts < 0 ||
     coverage.eligible_shifts < 0 ||
-    coverage.missing_shifts < 0
+    coverage.missing_shifts < 0 ||
+    coverage.missing_shifts !== coverage.eligible_shifts - coverage.valid_shifts ||
+    (!hasCoverageDenominator(coverage) && !isEmptyCoverage)
   ) {
     return 'Chưa có thông tin Coverage'
   }
@@ -54,7 +64,12 @@ function formatCoverage(coverage) {
   if (coverage.coverage_percent === null) {
     return `${shifts} · Chưa đủ dữ liệu`
   }
-  if (typeof coverage.coverage_percent !== 'number' || !Number.isFinite(coverage.coverage_percent)) {
+  if (
+    typeof coverage.coverage_percent !== 'number' ||
+    !Number.isFinite(coverage.coverage_percent) ||
+    coverage.coverage_percent < 0 ||
+    coverage.coverage_percent > 100
+  ) {
     return 'Chưa có thông tin Coverage'
   }
 
@@ -64,38 +79,16 @@ function formatCoverage(coverage) {
   return `${shifts} · ${percent}% dữ liệu`
 }
 
-function hasCoverageDenominator(coverage) {
-  return Number.isSafeInteger(coverage?.valid_shifts) &&
-    Number.isSafeInteger(coverage?.eligible_shifts) &&
-    coverage.eligible_shifts > 0 &&
-    coverage.valid_shifts >= 0 &&
-    coverage.valid_shifts <= coverage.eligible_shifts
-}
-
-function hasSameCoverage(current, previous) {
-  if (!hasCoverageDenominator(current) || !hasCoverageDenominator(previous)) {
-    return false
-  }
-  return BigInt(current.valid_shifts) * BigInt(previous.eligible_shifts) ===
-    BigInt(previous.valid_shifts) * BigInt(current.eligible_shifts)
-}
-
 function formatFuelComparisonPercent(comparison) {
-  if (!hasCoverageDenominator(comparison?.current_coverage) ||
-    !hasCoverageDenominator(comparison?.previous_coverage)) {
-    return 'Chưa đủ dữ liệu để so sánh %'
-  }
-  if (!hasSameCoverage(comparison.current_coverage, comparison.previous_coverage)) {
-    return 'Không so sánh % do Coverage khác nhau'
-  }
-  if (
-    !Number.isFinite(comparison.current) ||
-    !Number.isFinite(comparison.previous) ||
-    !Number.isFinite(comparison.change_percent)
-  ) {
-    return 'Chưa đủ dữ liệu để so sánh %'
-  }
-  return formatPercent(comparison.change_percent)
+  return formatComparisonPercentLabel(
+    comparison,
+    [[comparison?.current_coverage, comparison?.previous_coverage]],
+    formatPercent,
+  )
+}
+
+function formatComparisonPercent(comparison, coveragePairs) {
+  return formatComparisonPercentLabel(comparison, coveragePairs, formatPercent)
 }
 
 function formatDate(value) {
@@ -142,6 +135,22 @@ function DataQualityNotice({ data }) {
   return (
     <div className="dashboard-notice" role="status">
       {warnings.map((warning) => <p key={warning}>{warning}</p>)}
+    </div>
+  )
+}
+
+function ComparisonPeriodLabels({ period, range, previousPeriod }) {
+  const formatted = formatComparisonPeriods(period, range, previousPeriod)
+  return (
+    <div className="dashboard-comparison-periods">
+      <p>
+        <strong>Kỳ này{period === 'month' ? ' (đầu tháng đến lúc xem)' : ''}:</strong>{' '}
+        {formatted.current}
+      </p>
+      <p>
+        <strong>Kỳ trước{period === 'month' ? ' (toàn bộ tháng trước)' : ''}:</strong>{' '}
+        {formatted.previous}
+      </p>
     </div>
   )
 }
@@ -354,24 +363,47 @@ export default function DashboardModal({ onClose }) {
                     <DataQualityNotice data={data} />
                     <div className="dashboard-comparison">
                       <span>So với kỳ trước</span>
+                      <ComparisonPeriodLabels
+                        period={period}
+                        range={data.range}
+                        previousPeriod={data.comparison?.previous_period}
+                      />
                       <div className="dashboard-comparison-row">
                         <strong>Thu nhập</strong>
                         <span>
                           Kỳ này: {formatCurrency(data.comparison?.total_income?.current)}
                           {' · '}Kỳ trước: {formatCurrency(data.comparison?.total_income?.previous)}
-                          {' · '}{formatPercent(data.comparison?.total_income?.change_percent)}
                         </span>
+                        <small className="dashboard-comparison-result">
+                          {formatComparisonPercent(
+                            data.comparison?.total_income,
+                            [[
+                              data.comparison?.total_income?.current_coverage,
+                              data.comparison?.total_income?.previous_coverage,
+                            ]],
+                          )}
+                        </small>
+                        <small>
+                          Coverage thu nhập kỳ này: {formatCoverage(data.comparison?.total_income?.current_coverage)}
+                        </small>
+                        <small>
+                          Coverage thu nhập kỳ trước: {formatCoverage(data.comparison?.total_income?.previous_coverage)}
+                        </small>
                       </div>
                       <div className="dashboard-comparison-row">
                         <strong>Chi phí nhiên liệu</strong>
                         <span>
                           Kỳ này: {formatCurrency(data.comparison?.fuel_cost?.current)}
                           {' · '}Kỳ trước: {formatCurrency(data.comparison?.fuel_cost?.previous)}
-                          {' · '}{formatFuelComparisonPercent(data.comparison?.fuel_cost)}
                         </span>
+                        <small className="dashboard-comparison-result">
+                          {formatFuelComparisonPercent(data.comparison?.fuel_cost)}
+                        </small>
                         <small>
-                          Coverage kỳ này: {formatCoverage(data.comparison?.fuel_cost?.current_coverage)}
-                          {' · '}kỳ trước: {formatCoverage(data.comparison?.fuel_cost?.previous_coverage)}
+                          Coverage nhiên liệu kỳ này: {formatCoverage(data.comparison?.fuel_cost?.current_coverage)}
+                        </small>
+                        <small>
+                          Coverage nhiên liệu kỳ trước: {formatCoverage(data.comparison?.fuel_cost?.previous_coverage)}
                         </small>
                       </div>
                       <div className="dashboard-comparison-row">
@@ -379,8 +411,34 @@ export default function DashboardModal({ onClose }) {
                         <span>
                           Kỳ này: {formatCurrency(data.comparison?.income_after_fuel?.current)}
                           {' · '}Kỳ trước: {formatCurrency(data.comparison?.income_after_fuel?.previous)}
-                          {' · '}{formatPercent(data.comparison?.income_after_fuel?.change_percent)}
                         </span>
+                        <small className="dashboard-comparison-result">
+                          {formatComparisonPercent(
+                            data.comparison?.income_after_fuel,
+                            [
+                              [
+                                data.comparison?.income_after_fuel?.current_income_coverage,
+                                data.comparison?.income_after_fuel?.previous_income_coverage,
+                              ],
+                              [
+                                data.comparison?.income_after_fuel?.current_fuel_coverage,
+                                data.comparison?.income_after_fuel?.previous_fuel_coverage,
+                              ],
+                            ],
+                          )}
+                        </small>
+                        <small>
+                          Coverage thu nhập kỳ này: {formatCoverage(data.comparison?.income_after_fuel?.current_income_coverage)}
+                        </small>
+                        <small>
+                          Coverage thu nhập kỳ trước: {formatCoverage(data.comparison?.income_after_fuel?.previous_income_coverage)}
+                        </small>
+                        <small>
+                          Coverage nhiên liệu kỳ này: {formatCoverage(data.comparison?.income_after_fuel?.current_fuel_coverage)}
+                        </small>
+                        <small>
+                          Coverage nhiên liệu kỳ trước: {formatCoverage(data.comparison?.income_after_fuel?.previous_fuel_coverage)}
+                        </small>
                       </div>
                     </div>
                   </>

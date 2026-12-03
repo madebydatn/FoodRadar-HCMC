@@ -31,6 +31,30 @@ function shift({
   }
 }
 
+function summaryEnv({
+  currentRows = [],
+  previousRows = currentRows,
+  todayRows = currentRows,
+  currentShift = null,
+} = {}) {
+  const completedRowsByQuery = [currentRows, previousRows, todayRows]
+  let queryIndex = 0
+
+  return {
+    DB: {
+      prepare: () => {
+        const index = queryIndex++
+        return {
+          bind: () => ({
+            all: async () => ({ results: completedRowsByQuery[index] || [] }),
+            first: async () => currentShift,
+          }),
+        }
+      },
+    },
+  }
+}
+
 test('completed shift with orders keeps fare, bonus and tip totals', () => {
   const totals = aggregateRows([
     shift({ order_count: 5, fare: 450000, bonus: 25000, tip: 25000 }),
@@ -263,18 +287,16 @@ test('dashboard summary keeps active shifts separate from completed-period stati
     start_km: 100,
     started_at: new Date().toISOString(),
   }
-  const env = {
-    DB: {
-      prepare: () => ({
-        bind: () => ({
-          all: async () => ({ results: completedRows }),
-          first: async () => activeShift,
-        }),
-      }),
-    },
-  }
-
-  const response = await handleDashboardSummary(env, { id: 'driver' }, 'today')
+  const response = await handleDashboardSummary(
+    summaryEnv({
+      currentRows: completedRows,
+      previousRows: completedRows,
+      todayRows: completedRows,
+      currentShift: activeShift,
+    }),
+    { id: 'driver' },
+    'today',
+  )
   const summary = await response.json()
 
   assert.equal(summary.period_summary.total_income, 500000)
@@ -292,4 +314,51 @@ test('dashboard summary keeps active shifts separate from completed-period stati
   assert.equal(summary.daily[0].income_after_fuel, 350000)
   assert.equal(summary.current_shift.active, true)
   assert.equal(summary.current_shift.total_income, null)
+  assert.deepEqual(summary.comparison.total_income.current_coverage, summary.period_summary.data_quality.income.coverage)
+  assert.deepEqual(summary.comparison.total_income.previous_coverage, summary.period_summary.data_quality.income.coverage)
+  assert.deepEqual(summary.comparison.fuel_cost.current_coverage, summary.period_summary.data_quality.fuel.coverage)
+  assert.deepEqual(summary.comparison.fuel_cost.previous_coverage, summary.period_summary.data_quality.fuel.coverage)
+  assert.deepEqual(summary.comparison.income_after_fuel.current_income_coverage, summary.period_summary.data_quality.income.coverage)
+  assert.deepEqual(summary.comparison.income_after_fuel.previous_income_coverage, summary.period_summary.data_quality.income.coverage)
+  assert.deepEqual(summary.comparison.income_after_fuel.current_fuel_coverage, summary.period_summary.data_quality.fuel.coverage)
+  assert.deepEqual(summary.comparison.income_after_fuel.previous_fuel_coverage, summary.period_summary.data_quality.fuel.coverage)
+  assert.match(summary.comparison.previous_period.start_date, /^\d{4}-\d{2}-\d{2}$/)
+  assert.equal(summary.comparison.previous_period.start_date, summary.comparison.previous_period.end_date)
+  assert.deepEqual(JSON.parse(JSON.stringify(summary.comparison)), summary.comparison)
+})
+
+test('empty comparison periods keep zero values and serialize zero-denominator coverage', async () => {
+  const response = await handleDashboardSummary(summaryEnv(), { id: 'driver' }, 'today')
+  const summary = await response.json()
+
+  assert.equal(summary.comparison.total_income.current, 0)
+  assert.equal(summary.comparison.total_income.previous, 0)
+  assert.equal(summary.comparison.total_income.change_percent, null)
+  assert.deepEqual(summary.comparison.total_income.current_coverage, {
+    valid_shifts: 0,
+    eligible_shifts: 0,
+    missing_shifts: 0,
+    coverage_percent: null,
+  })
+  assert.equal(summary.comparison.income_after_fuel.current, 0)
+  assert.equal(summary.comparison.income_after_fuel.previous, 0)
+  assert.deepEqual(
+    summary.comparison.income_after_fuel.current_fuel_coverage,
+    summary.comparison.total_income.current_coverage,
+  )
+})
+
+test('negative net income comparison retains the existing percentage formula', async () => {
+  const currentRows = [shift({ order_count: 1, fare: 70, fuel_cost: 100 })]
+  const previousRows = [shift({ order_count: 1, fare: 60, fuel_cost: 100 })]
+  const response = await handleDashboardSummary(
+    summaryEnv({ currentRows, previousRows, todayRows: currentRows }),
+    { id: 'driver' },
+    'today',
+  )
+  const summary = await response.json()
+
+  assert.equal(summary.comparison.income_after_fuel.current, -30)
+  assert.equal(summary.comparison.income_after_fuel.previous, -40)
+  assert.equal(summary.comparison.income_after_fuel.change_percent, 25)
 })

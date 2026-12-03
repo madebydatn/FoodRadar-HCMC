@@ -472,14 +472,26 @@ export async function handleDashboardSummary(env, user, period) {
       previous_period: {
         from: ranges.previous.from,
         to: ranges.previous.to,
+        start_date: ranges.previous.startDate,
+        end_date: ranges.previous.endDate,
       },
-      total_income: compareMetric(current.total_income, previous.total_income),
+      total_income: {
+        ...compareMetric(current.total_income, previous.total_income),
+        current_coverage: current.income_coverage,
+        previous_coverage: previous.income_coverage,
+      },
       fuel_cost: {
         ...compareMetric(current.fuel_cost, previous.fuel_cost),
         current_coverage: current.fuel_coverage,
         previous_coverage: previous.fuel_coverage,
       },
-      income_after_fuel: compareMetric(current.income_after_fuel, previous.income_after_fuel),
+      income_after_fuel: {
+        ...compareMetric(current.income_after_fuel, previous.income_after_fuel),
+        current_income_coverage: current.income_coverage,
+        previous_income_coverage: previous.income_coverage,
+        current_fuel_coverage: current.fuel_coverage,
+        previous_fuel_coverage: previous.fuel_coverage,
+      },
     },
     daily: summarizeDaily(currentRows, ranges.daily),
     income_breakdown: {
