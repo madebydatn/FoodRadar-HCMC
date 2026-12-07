@@ -277,6 +277,20 @@ Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. 
 
 ## 9. Trang thai kiem tra hien tai
 
+Ngay 2026-12-07:
+- Da dieu chinh Dashboard de an toan Coverage chi tiet mac dinh bang mot state chung `showCoverageDetails = false`.
+- Nut duy nhat nam ngay duoi cac the thong ke Overview: mac dinh hien `Xem chi tiết Coverage` voi mui ten xuong, khi bat hien `Thu gọn Coverage` voi mui ten len.
+- Cung mot state dieu khien 8 dong Coverage trong cac card Overview/Efficiency va 8 dong Coverage trong phan so sanh.
+- Khong thay doi `formatCoverage`, `assessComparisonPercent`, `formatComparisonPercent`, so sanh hai ky, tinh Coverage hoac cac logic dinh tinh data quality.
+- File thay doi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/dashboard.css`.
+- `npm.cmd run build`: thanh cong.
+- Node test `node --test src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js`: 12 test pass, 0 fail.
+- ESLint truc tiep tren hai file Dashboard thay doi: pass.
+- `npm.cmd run lint`: that bai do 10 loi va 2 warning co san ngoai pham vi Dashboard (chi tiet cu da ghi trong muc nay).
+- Mo local frontend thanh cong tai `http://127.0.0.1:5173/FoodRadar-HCMC/`. Smoke test browser khong vao duoc Dashboard vi API local/CORS hien tai khong cho phep phien da dang nhap; khong co thao tac Dashboard tu dong duoc xac nhan qua browser trong phien nay.
+- Chua chay test UI tuong tac co ban cho nut mo/thu Coverage vi repo hien khong co framework/UI test dependency cho Dashboard.
+- Chua kiem tra iPhone that, chua deploy production va chua thay doi backend/API/schema.
+
 Ngay 2026-12-02:
 - `npm.cmd run build`: thanh cong; Dashboard chart duoc code-split.
 - Khong co automated test cho Dashboard Worker (cac test da duoc go bo theo yeu cau).

@@ -118,7 +118,7 @@ function MetricCard({ label, value, unit, hint, coverage, showCoverage = false, 
       <span>{label}</span>
       <strong>{value}</strong>
       {unit && <small>{unit}</small>}
-      {showCoverage && (
+      {showCoverage && coverage && (
         <small className="dashboard-metric-coverage">
           Coverage: {formatCoverage(coverage).replace(' · ', '\n')}
         </small>
@@ -219,6 +219,7 @@ function StatusSection({ state, retry, children }) {
 export default function DashboardModal({ onClose }) {
   const { token, user, loading: authLoading } = useMileage()
   const [period, setPeriod] = useState('7d')
+  const [showCoverageDetails, setShowCoverageDetails] = useState(false)
   const [summaryRetry, setSummaryRetry] = useState(0)
   const [demandRetry, setDemandRetry] = useState(0)
   const [summary, setSummary] = useState({ status: 'loading', data: null, error: '' })
@@ -328,7 +329,7 @@ export default function DashboardModal({ onClose }) {
                             : `Đã ghi nhận một phần: ${formatCurrency(data.period_summary?.total_income_known_subset)}`
                           : 'Tổng thu nhập của các đơn đã ghi nhận'}
                         coverage={data.period_summary?.data_quality?.income?.coverage}
-                        showCoverage
+                        showCoverage={showCoverageDetails}
                       />
                       <MetricCard
                         label="Chi phí nhiên liệu"
@@ -341,7 +342,7 @@ export default function DashboardModal({ onClose }) {
                             ? 'Tổng chi phí của các ca có dữ liệu; một số ca còn thiếu.'
                             : 'Từ dữ liệu đã chốt trong ca.'}
                         coverage={data.period_summary?.data_quality?.fuel?.coverage}
-                        showCoverage
+                        showCoverage={showCoverageDetails}
                       />
                       <MetricCard
                         label="Quãng đường"
@@ -352,7 +353,7 @@ export default function DashboardModal({ onClose }) {
                             : `Đã ghi nhận một phần: ${formatNumber(data.period_summary?.distance_known_subset)} km`
                           : undefined}
                         coverage={data.period_summary?.data_quality?.distance?.coverage}
-                        showCoverage
+                        showCoverage={showCoverageDetails}
                       />
                       <MetricCard
                         label="Số đơn/Số ca làm việc"
@@ -360,8 +361,18 @@ export default function DashboardModal({ onClose }) {
                         hint="Số đơn đã ghi nhận/Số ca hoàn tất"
                       />
                     </div>
+                    <button
+                      type="button"
+                      className="dashboard-coverage-toggle"
+                      aria-expanded={showCoverageDetails}
+                      aria-controls="dashboard-coverage-details"
+                      onClick={() => setShowCoverageDetails((visible) => !visible)}
+                    >
+                      <span aria-hidden="true">{showCoverageDetails ? '↑' : '↓'}</span>
+                      {showCoverageDetails ? 'Thu gọn Coverage' : 'Xem chi tiết Coverage'}
+                    </button>
                     <DataQualityNotice data={data} />
-                    <div className="dashboard-comparison">
+                    <div className="dashboard-comparison" id="dashboard-coverage-details">
                       <span>So với kỳ trước</span>
                       <ComparisonPeriodLabels
                         period={period}
@@ -383,12 +394,16 @@ export default function DashboardModal({ onClose }) {
                             ]],
                           )}
                         </small>
-                        <small>
-                          Coverage thu nhập kỳ này: {formatCoverage(data.comparison?.total_income?.current_coverage)}
-                        </small>
-                        <small>
-                          Coverage thu nhập kỳ trước: {formatCoverage(data.comparison?.total_income?.previous_coverage)}
-                        </small>
+                        {showCoverageDetails && (
+                          <>
+                            <small>
+                              Coverage thu nhập kỳ này: {formatCoverage(data.comparison?.total_income?.current_coverage)}
+                            </small>
+                            <small>
+                              Coverage thu nhập kỳ trước: {formatCoverage(data.comparison?.total_income?.previous_coverage)}
+                            </small>
+                          </>
+                        )}
                       </div>
                       <div className="dashboard-comparison-row">
                         <strong>Chi phí nhiên liệu</strong>
@@ -399,12 +414,16 @@ export default function DashboardModal({ onClose }) {
                         <small className="dashboard-comparison-result">
                           {formatFuelComparisonPercent(data.comparison?.fuel_cost)}
                         </small>
-                        <small>
-                          Coverage nhiên liệu kỳ này: {formatCoverage(data.comparison?.fuel_cost?.current_coverage)}
-                        </small>
-                        <small>
-                          Coverage nhiên liệu kỳ trước: {formatCoverage(data.comparison?.fuel_cost?.previous_coverage)}
-                        </small>
+                        {showCoverageDetails && (
+                          <>
+                            <small>
+                              Coverage nhiên liệu kỳ này: {formatCoverage(data.comparison?.fuel_cost?.current_coverage)}
+                            </small>
+                            <small>
+                              Coverage nhiên liệu kỳ trước: {formatCoverage(data.comparison?.fuel_cost?.previous_coverage)}
+                            </small>
+                          </>
+                        )}
                       </div>
                       <div className="dashboard-comparison-row">
                         <strong>Thực nhận</strong>
@@ -427,18 +446,22 @@ export default function DashboardModal({ onClose }) {
                             ],
                           )}
                         </small>
-                        <small>
-                          Coverage thu nhập kỳ này: {formatCoverage(data.comparison?.income_after_fuel?.current_income_coverage)}
-                        </small>
-                        <small>
-                          Coverage thu nhập kỳ trước: {formatCoverage(data.comparison?.income_after_fuel?.previous_income_coverage)}
-                        </small>
-                        <small>
-                          Coverage nhiên liệu kỳ này: {formatCoverage(data.comparison?.income_after_fuel?.current_fuel_coverage)}
-                        </small>
-                        <small>
-                          Coverage nhiên liệu kỳ trước: {formatCoverage(data.comparison?.income_after_fuel?.previous_fuel_coverage)}
-                        </small>
+                        {showCoverageDetails && (
+                          <>
+                            <small>
+                              Coverage thu nhập kỳ này: {formatCoverage(data.comparison?.income_after_fuel?.current_income_coverage)}
+                            </small>
+                            <small>
+                              Coverage thu nhập kỳ trước: {formatCoverage(data.comparison?.income_after_fuel?.previous_income_coverage)}
+                            </small>
+                            <small>
+                              Coverage nhiên liệu kỳ này: {formatCoverage(data.comparison?.income_after_fuel?.current_fuel_coverage)}
+                            </small>
+                            <small>
+                              Coverage nhiên liệu kỳ trước: {formatCoverage(data.comparison?.income_after_fuel?.previous_fuel_coverage)}
+                            </small>
+                          </>
+                        )}
                       </div>
                     </div>
                   </>
@@ -540,35 +563,35 @@ export default function DashboardModal({ onClose }) {
                         value={formatCurrency(data.efficiency?.income_per_km?.value, '')}
                         unit="VND/km"
                         coverage={data.efficiency?.income_per_km?.coverage}
-                        showCoverage
+                        showCoverage={showCoverageDetails}
                       />
                       <MetricCard
                         label="Chi phí/km"
                         value={formatCurrency(data.efficiency?.fuel_cost_per_km?.value, '')}
                         unit="VND/km"
                         coverage={data.efficiency?.fuel_cost_per_km?.coverage}
-                        showCoverage
+                        showCoverage={showCoverageDetails}
                       />
                       <MetricCard
                         label="Thực nhận/km"
                         value={formatCurrency(data.efficiency?.after_fuel_per_km?.value, '')}
                         unit="VND/km"
                         coverage={data.efficiency?.after_fuel_per_km?.coverage}
-                        showCoverage
+                        showCoverage={showCoverageDetails}
                       />
                       <MetricCard
                         label="Tiêu hao"
                         value={formatNumber(data.efficiency?.fuel_economy?.value, 2)}
                         unit="km/lít"
                         coverage={data.efficiency?.fuel_economy?.coverage}
-                        showCoverage
+                        showCoverage={showCoverageDetails}
                       />
                       <MetricCard
                         label="Nhiên liệu/ca"
                         value={formatCurrency(data.efficiency?.fuel_cost_per_shift?.value)}
                         unit="VND/ca"
                         coverage={data.efficiency?.fuel_cost_per_shift?.coverage}
-                        showCoverage
+                        showCoverage={showCoverageDetails}
                       />
                     </div>
                     <AreaLineChart
