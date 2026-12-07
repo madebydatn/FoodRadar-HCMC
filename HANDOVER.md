@@ -280,6 +280,7 @@ Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. 
 Ngay 2026-12-07:
 - Da dieu chinh Dashboard de an toan Coverage chi tiet mac dinh bang mot state chung `showCoverageDetails = false`.
 - Nut duy nhat nam ngay duoi cac the thong ke Overview: mac dinh hien `Xem chi tiết Coverage` voi mui ten xuong, khi bat hien `Thu gọn Coverage` voi mui ten len.
+- Da thu gon nut thanh kich thuoc inline, chieu cao 34px, padding va typography nho hon de tranh lam noi bat khoi thong tin Dashboard.
 - Cung mot state dieu khien 8 dong Coverage trong cac card Overview/Efficiency va 8 dong Coverage trong phan so sanh.
 - Khong thay doi `formatCoverage`, `assessComparisonPercent`, `formatComparisonPercent`, so sanh hai ky, tinh Coverage hoac cac logic dinh tinh data quality.
 - File thay doi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/dashboard.css`.
