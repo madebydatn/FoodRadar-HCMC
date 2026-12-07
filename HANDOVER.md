@@ -1,6 +1,6 @@
 # FoodRadar HCMC - Tai lieu ban giao du an
 
-Cap nhat: 2026-12-02
+Cap nhat: 2026-12-07
 Branch hien tai: `main`
 Remote: `https://github.com/madebydatn/FoodRadar-HCMC.git`
 Trang tri deploy du kien: `https://madebydatn.github.io/FoodRadar-HCMC/`
@@ -276,6 +276,18 @@ npx wrangler secret put BOOTSTRAP_SECRET
 Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. Ban giao can thay doi cac gia tri test/demo truoc khi su dung production; khong doc lai secret qua tai lieu nay hay log.
 
 ## 9. Trang thai kiem tra hien tai
+
+Ngay 2026-12-07:
+- Da chuyen rieng bieu do "Thu nhap va chi phi" sang Combo Chart: Thu nhap va Chi phi la cot nhom canh nhau; Thuc nhan la duong.
+- Su dung `ComposedChart` cua Recharts, giu nguyen mau sac, thu tu series, tooltip VND, dinh dang ngay, ResponsiveContainer va legend bat/tat.
+- Bao toan cac bieu thuc tinh `*_incomplete` tu coverage. Du lieu goc khong bi sua; voi series Thuc nhan, diem co `income_after_fuel_incomplete` duoc render thanh `null` trong data rieng cua chart de tao khoang dut, khong noi duong qua ngay thieu va khong chuyen null thanh 0. Tooltip van doc co incomplete flag tu payload.
+- Cac bieu do Hieu qua va Nhu cau van dung `line`/`area` nhu truoc; khong thay doi API, backend, cong thuc hay coverage.
+- File thay doi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`, `frontend-react/src/features/dashboard/dashboard.css`, `HANDOVER.md`.
+- Khong them test UI vi repository khong co framework test UI. Khong them test moi; cac test Node hien co: `node --test src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (chay tu `frontend-react`): 12 pass, 0 fail.
+- `npm.cmd run build` (chay tu `frontend-react`): thanh cong.
+- `npm.cmd exec -- eslint src/features/dashboard/DashboardModal.jsx src/features/dashboard/components/AreaLineChart.jsx` (chay tu `frontend-react`): thanh cong.
+- `npm.cmd run lint` (chay tu `frontend-react`): that bai voi 10 loi va 2 warning co san ngoai pham vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` va `vite.config.js`; khong sua cac file nay.
+- Chua kiem tra giao dien tren iPhone that, dark mode, hoac tuong tac legend/tooltip bang UI test. Trang thai: da sua local, build va test hien co thanh cong; lint tong the con loi ngoai pham vi; chua commit, push hay deploy. Can nguoi dung nghiem thu giao dien tren mobile/desktop va light/dark mode.
 
 Ngay 2026-12-07:
 - Da dieu chinh Dashboard de an toan Coverage chi tiet mac dinh bang mot state chung `showCoverageDetails = false`.

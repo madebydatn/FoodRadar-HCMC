@@ -2,7 +2,9 @@ import { useId, useState } from 'react'
 import {
   Area,
   AreaChart,
+  Bar,
   CartesianGrid,
+  ComposedChart,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -50,7 +52,17 @@ export default function AreaLineChart({
     Object.fromEntries(series.map((item) => [item.key, true]))
   )
   const gradientId = `dashboard-gradient-${useId().replace(/:/g, '')}`
-  const Chart = type === 'line' ? LineChart : AreaChart
+  const Chart = type === 'combo'
+    ? ComposedChart
+    : type === 'line'
+      ? LineChart
+      : AreaChart
+  const chartData = type === 'combo'
+    ? data.map((point) => series.reduce((next, item) => {
+      if (item.type !== 'line' || !point[`${item.key}_incomplete`]) return next
+      return { ...next, [item.key]: null }
+    }, point))
+    : data
 
   return (
     <div className="dashboard-chart">
@@ -60,6 +72,7 @@ export default function AreaLineChart({
             key={item.key}
             className={visible[item.key] ? 'is-visible' : ''}
             type="button"
+            data-series-type={type === 'combo' ? item.type : undefined}
             aria-pressed={Boolean(visible[item.key])}
             onClick={() => setVisible((previous) => ({
               ...previous,
@@ -73,7 +86,7 @@ export default function AreaLineChart({
       </div>
       <div className="dashboard-chart-plot">
         <ResponsiveContainer width="100%" height="100%">
-          <Chart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <Chart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
             <defs>
               {series.map((item) => (
                 <linearGradient key={item.key} id={`${gradientId}-${item.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -102,7 +115,17 @@ export default function AreaLineChart({
             />
             <Tooltip filterNull={false} content={<ChartTooltip unit={unit} />} />
             {series.filter((item) => visible[item.key]).map((item) => (
-              type === 'line'
+              type === 'combo' && item.type === 'bar'
+                ? (
+                  <Bar
+                    key={item.key}
+                    dataKey={item.key}
+                    name={item.label}
+                    fill={item.color}
+                    isAnimationActive={false}
+                  />
+                )
+                : type === 'line' || type === 'combo'
                 ? (
                   <Line
                     key={item.key}

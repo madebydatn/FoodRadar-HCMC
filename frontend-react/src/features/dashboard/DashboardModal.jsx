@@ -526,13 +526,14 @@ export default function DashboardModal({ onClose }) {
                               ),
                             }
                           })}
+                          type="combo"
                           xKey="date"
                           formatX={formatDate}
                           unit="VND"
                           series={[
-                            { key: 'total_income', label: 'Thu nhập', color: CHART_COLORS.income },
-                            { key: 'fuel_cost', label: 'Chi phí', color: CHART_COLORS.fuel },
-                            { key: 'income_after_fuel', label: 'Thực nhận', color: CHART_COLORS.afterFuel },
+                            { key: 'total_income', label: 'Thu nhập', color: CHART_COLORS.income, type: 'bar' },
+                            { key: 'fuel_cost', label: 'Chi phí', color: CHART_COLORS.fuel, type: 'bar' },
+                            { key: 'income_after_fuel', label: 'Thực nhận', color: CHART_COLORS.afterFuel, type: 'line' },
                           ]}
                         />
                       )
