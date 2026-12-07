@@ -5,6 +5,7 @@ import { mileageApi } from '../mileage/mileageService'
 import AreaLineChart from './components/AreaLineChart'
 import DemandMatrix from './components/DemandMatrix'
 import SectionState from './components/SectionState'
+import { prepareIncomeChartData } from './incomeChartData'
 import {
   formatComparisonPercent as formatComparisonPercentLabel,
   formatComparisonPeriods,
@@ -224,6 +225,7 @@ export default function DashboardModal({ onClose }) {
   const [demandRetry, setDemandRetry] = useState(0)
   const [summary, setSummary] = useState({ status: 'loading', data: null, error: '' })
   const [demand, setDemand] = useState({ status: 'loading', data: null, error: '' })
+  const isWeeklyIncomeChart = period === '30d' || period === 'month'
   const summaryRequestKey = `${token || ''}:${period}:${summaryRetry}`
   const demandRequestKey = `${token || ''}:${period}:${demandRetry}`
   const summaryView = summary.requestKey === summaryRequestKey
@@ -512,28 +514,24 @@ export default function DashboardModal({ onClose }) {
                     {data.daily?.length > 0
                       ? (
                         <AreaLineChart
-                          data={data.daily.map((day) => {
-                            const incomeCoverage = day.data_quality?.income?.coverage
-                            const fuelCoverage = day.data_quality?.fuel?.coverage
-                            const hasShifts = (incomeCoverage?.eligible_shifts ?? 0) > 0
-                            return {
-                              ...day,
-                              total_income_incomplete: hasShifts && incomeCoverage.missing_shifts > 0,
-                              fuel_cost_incomplete: hasShifts && fuelCoverage?.missing_shifts > 0,
-                              income_after_fuel_incomplete: hasShifts && (
-                                incomeCoverage.missing_shifts > 0 ||
-                                fuelCoverage?.missing_shifts > 0
-                              ),
-                            }
-                          })}
+                          data={prepareIncomeChartData(data.daily, period)}
                           type="combo"
                           xKey="date"
-                          formatX={formatDate}
+                          formatX={isWeeklyIncomeChart ? (value) => value : formatDate}
+                          formatTooltipLabel={isWeeklyIncomeChart
+                            ? (label, payload) => payload?.[0]?.payload?.tooltipLabel || label
+                            : undefined}
                           unit="VND"
                           series={[
                             { key: 'total_income', label: 'Thu nhập', color: CHART_COLORS.income, type: 'bar' },
                             { key: 'fuel_cost', label: 'Chi phí', color: CHART_COLORS.fuel, type: 'bar' },
-                            { key: 'income_after_fuel', label: 'Thực nhận', color: CHART_COLORS.afterFuel, type: 'line' },
+                            {
+                              key: 'income_after_fuel',
+                              label: 'Thực nhận',
+                              color: CHART_COLORS.afterFuel,
+                              type: 'line',
+                              dot: isWeeklyIncomeChart ? false : undefined,
+                            },
                           ]}
                         />
                       )

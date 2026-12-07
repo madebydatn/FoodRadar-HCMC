@@ -277,6 +277,33 @@ Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. 
 
 ## 9. Trang thai kiem tra hien tai
 
+Ngay 2026-12-07 (mo rong tong hop tuan cho bo loc Thang nay):
+- `30d` va `month` cung dung helper `prepareIncomeChartData()` de hien thi theo tuan lich thu Hai-Chu nhat; `today` va `7d` van theo ngay.
+- Khong thay doi API. `getDashboardRanges('month')` tao danh sach `daily` tu ngay dau thang den ngay hien tai; helper chi nhom cac ngay co trong danh sach nay, khong bo sung ngay thang truoc, ngay tuong lai hay tuan rong. Nhan va tooltip dua tren ngay dau/cuoi thuc te co trong moi nhom.
+- Bao toan tong tien va cac trang thai incomplete/Coverage nhu quy tac da ghi nhan o task 30d truoc; ngay khong co ca van la 0, gia tri null/undefined/khong co khong bi doi thanh 0.
+- File thay doi trong task nay: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/incomeChartData.js`, `frontend-react/src/features/dashboard/incomeChartData.test.js`, `HANDOVER.md`. Thay doi local truoc do trong `frontend-react/src/features/dashboard/components/AreaLineChart.jsx` duoc giu nguyen.
+- Them regression test thang 12/2026 voi du lieu 01–07/12: tuan dau chi gom 01–06/12, nhom tiep theo chi gom 07/12, khong co nhom/thoi diem tuong lai. Test helper bao gom ca `today`, `7d`, `30d`, `month`, du lieu thieu, so 0, tong tien va khong mutate.
+- `node --test src/features/dashboard/incomeChartData.test.js src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (frontend-react): 21 pass, 0 fail.
+- `node --test test/dashboard.test.js test/dashboardTime.test.js` (cloudflare/worker): 26 pass, 0 fail; Worker/API khong bi sua.
+- `npm.cmd run build` (frontend-react): thanh cong.
+- ESLint cac file Dashboard/frontend da sua: thanh cong.
+- `npm.cmd run lint` (frontend-react): that bai voi 10 loi va 2 warning ngoai pham vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` va `vite.config.js`.
+- Chua kiem tra tuong tac tooltip/legend cua Dashboard tren browser, mobile viewport, Dark/Light Mode hoac iPhone that; browser local chua dang nhap va API local gap loi CORS. Trang thai: da sua local tren `main`, commit nen `e2c3c84`; chua commit/push/deploy. Can nguoi dung nghiem thu giao dien voi Dashboard/API hoat dong.
+
+Ngay 2026-12-07 (tong hop bieu do 30 ngay):
+- Muc tieu: giam do day cua Combo Chart "Thu nhap va chi phi" tren bo loc 30 ngay.
+- `period === '30d'` hien thi tong theo tuan lich tu thu Hai den Chu nhat; nhan truc X va tooltip chi dung cac ngay thuc te co trong moi nhom. Tooltip co khoang ngay day du; du lieu 7 ngay, hom nay va thang nay van theo ngay.
+- Tong thu nhap, chi phi nhien lieu va thuc nhan doc lap theo tung series. Neu mot ngay co trang thai `*_incomplete` hoac gia tri `null`/`undefined`/khong co, tong tuan cua series do la `null` va danh dau chua du du lieu. Ngay khong co ca giu so 0 theo `summarizeDaily()`. Cac thong tin Coverage van duoc tao tu Coverage API hien co; khong sua API hay suy dien them ca/coverage.
+- Giu Combo Chart va legend; tat cham mac dinh cua duong trong che do 30 ngay, van giu activeDot. Khong doi layout, CSS, backend hoac dependency.
+- File thay doi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`, `frontend-react/src/features/dashboard/incomeChartData.js`, `frontend-react/src/features/dashboard/incomeChartData.test.js`, `HANDOVER.md`.
+- Regression tests moi: 8 test cho tuan thu Hai-Chu nhat, nhom tuan rieng, tuan dau/cuoi mot phan, tong tien, ngay khong co ca, cac trang thai missing theo tung series, khong mutate va giu nguyen 7 ngay.
+- `node --test src/features/dashboard/incomeChartData.test.js src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (frontend-react): 20 pass, 0 fail.
+- `node --test test/dashboard.test.js test/dashboardTime.test.js` (cloudflare/worker): 26 pass, 0 fail; dung de doi chieu semantics tong hop va date range API.
+- `npm.cmd run build` (frontend-react): thanh cong.
+- `npm.cmd exec -- eslint src/features/dashboard/DashboardModal.jsx src/features/dashboard/components/AreaLineChart.jsx src/features/dashboard/incomeChartData.js src/features/dashboard/incomeChartData.test.js` (frontend-react): thanh cong.
+- `npm.cmd run lint` (frontend-react): that bai voi 10 loi va 2 warning ngoai pham vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` va `vite.config.js`.
+- Chua xac minh giao dien/tooltip/legend tren Dashboard bang browser: trang local hien o trang thai chua dang nhap va browser ghi nhan loi CORS voi API local. Chua kiem tra viewport mobile, Dark/Light Mode hoac iPhone that. Trang thai: da sua local tren `main` tai commit nen `e2c3c84`; cac test va build neu tren da chay; chua commit, push hay deploy. Can nghiem thu giao dien sau khi co phien Dashboard/API local hoat dong.
+
 Ngay 2026-12-07:
 - Da chuyen rieng bieu do "Thu nhap va chi phi" sang Combo Chart: Thu nhap va Chi phi la cot nhom canh nhau; Thuc nhan la duong.
 - Su dung `ComposedChart` cua Recharts, giu nguyen mau sac, thu tu series, tooltip VND, dinh dang ngay, ResponsiveContainer va legend bat/tat.

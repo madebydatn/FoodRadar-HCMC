@@ -23,11 +23,11 @@ function formatValue(value, unit) {
   return `${formatted} ${unit || ''}`.trim()
 }
 
-function ChartTooltip({ active, payload, label, unit }) {
+function ChartTooltip({ active, payload, label, unit, formatTooltipLabel }) {
   if (!active || !payload?.length) return null
   return (
     <div className="dashboard-chart-tooltip">
-      <strong>{label}</strong>
+      <strong>{formatTooltipLabel ? formatTooltipLabel(label, payload) : label}</strong>
       {payload.map((item) => (
         <div key={item.dataKey} style={{ color: item.color }}>
           {item.name}:{' '}
@@ -47,6 +47,7 @@ export default function AreaLineChart({
   type = 'area',
   unit,
   formatX,
+  formatTooltipLabel,
 }) {
   const [visible, setVisible] = useState(() =>
     Object.fromEntries(series.map((item) => [item.key, true]))
@@ -113,7 +114,10 @@ export default function AreaLineChart({
                 ? formatCurrency(value, '')
                 : Number(value).toLocaleString('vi-VN', { notation: 'compact' })}
             />
-            <Tooltip filterNull={false} content={<ChartTooltip unit={unit} />} />
+            <Tooltip
+              filterNull={false}
+              content={<ChartTooltip unit={unit} formatTooltipLabel={formatTooltipLabel} />}
+            />
             {series.filter((item) => visible[item.key]).map((item) => (
               type === 'combo' && item.type === 'bar'
                 ? (
@@ -134,7 +138,7 @@ export default function AreaLineChart({
                     name={item.label}
                     stroke={item.color}
                     strokeWidth={2.5}
-                    dot={item.qualityKey
+                    dot={item.dot ?? (item.qualityKey
                       ? (props) => (
                         <circle
                           cx={props.cx}
@@ -143,7 +147,7 @@ export default function AreaLineChart({
                           fill={props.payload?.[item.qualityKey] ? '#dc2626' : item.color}
                         />
                       )
-                      : { r: 3, fill: item.color, stroke: item.color, strokeWidth: 0 }}
+                      : { r: 3, fill: item.color, stroke: item.color, strokeWidth: 0 })}
                     activeDot={{ r: 5, strokeWidth: 0 }}
                     connectNulls={false}
                     isAnimationActive={false}
