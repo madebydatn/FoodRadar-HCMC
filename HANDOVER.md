@@ -24,7 +24,7 @@ Ba phan chinh:
 - Tim theo ten, dia chi, danh muc va am thuc.
 - Loc theo Dang mo, Da dong hoac Chua ro gio.
 - Trang thai duoc tinh tu `open_time`/`close_time`, ho tro gio qua dem.
-- Xem vi tri tren ban do, marker, popup va heatmap.
+- Xem vi tri tren ban do, marker, popup va heatmap (loc theo ban kinh GPS 1/3/5/10 km, mac dinh 3 km, an marker nha hang va lam toi vung ngoai ban kinh khi bat heatmap).
 - Lay vi tri hien tai cua nguoi dung.
 - Hien thi thoi tiet hien tai qua Open-Meteo.
 - Bat/tat che do sang/toi.

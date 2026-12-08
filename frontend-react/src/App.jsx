@@ -823,11 +823,6 @@ function App() {
       {!loading && !error && (
         <section className="main-layout">
           <div className="map-panel" ref={mapPanelRef}>
-            <div className="panel-label">
-              <span className="live-dot" />
-              BẢN ĐỒ KHÁM PHÁ
-            </div>
-
             <RestaurantMap
               restaurants={filteredRestaurants}
               selectedRestaurant={selectedRestaurant}
