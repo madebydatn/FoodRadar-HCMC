@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FeedbackContext } from './FeedbackContext'
+import { useOverlayBack } from '../features/navigation/useOverlayBack'
 import './Feedback.css'
 
 const TOAST_ICONS = {
@@ -167,6 +168,8 @@ export function FeedbackProvider({ children }) {
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [dialog, dialogBusy, handleCancel])
+
+  useOverlayBack(Boolean(dialog) && !dialogBusy, handleCancel, 'confirm')
 
   const value = useMemo(() => ({ confirm, toast }), [confirm, toast])
 

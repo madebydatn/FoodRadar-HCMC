@@ -4,6 +4,11 @@ import L from 'leaflet'
 import { HeatLayer } from 'leaflet.heat'
 import 'leaflet/dist/leaflet.css'
 import { useFeedback } from '../../components/FeedbackContext'
+import {
+  HEATMAP_LAYER_OPTIONS,
+  buildHeatmapPoints,
+  normalizeHeatMode,
+} from './heatmapUtils'
 
 const GEOAPIFY_API_KEY = '3f76474ea82c43a1bda50def5e4b66a6'
 
@@ -14,92 +19,12 @@ const GEOAPIFY_API_KEY = '3f76474ea82c43a1bda50def5e4b66a6'
 const getId = (restaurant, index) =>
   String(restaurant.restaurant_id ?? restaurant.id ?? `index-${index}`)
 
-const toRadians = (deg) => (deg * Math.PI) / 180
-
-const getDistanceKm = (lat1, lng1, lat2, lng2) => {
-  const earthRadiusKm = 6371
-  const dLat = toRadians(lat2 - lat1)
-  const dLng = toRadians(lng2 - lng1)
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRadians(lat1)) *
-      Math.cos(toRadians(lat2)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2)
-
-  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-
-const WORLD_OUTER_RING = [
-  [-90, -180],
-  [-90, 180],
-  [90, 180],
-  [90, -180],
-]
-
-const createCircleHolePoints = (
-  centerLat,
-  centerLng,
-  radiusKm,
-  steps = 96
-) => {
-  const earthRadiusKm = 6371
-  const latRad = toRadians(centerLat)
-  const lngRad = toRadians(centerLng)
-  const angularDistance = radiusKm / earthRadiusKm
-  const points = []
-
-  for (let i = 0; i < steps; i += 1) {
-    const bearing = (2 * Math.PI * i) / steps
-    const destLatRad = Math.asin(
-      Math.sin(latRad) * Math.cos(angularDistance) +
-        Math.cos(latRad) * Math.sin(angularDistance) * Math.cos(bearing)
-    )
-    const destLngRad =
-      lngRad +
-      Math.atan2(
-        Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(latRad),
-        Math.cos(angularDistance) - Math.sin(latRad) * Math.sin(destLatRad)
-      )
-
-    points.push([
-      (destLatRad * 180) / Math.PI,
-      (destLngRad * 180) / Math.PI,
-    ])
-  }
-
-  return points
-}
-
 const formatTime = (time) => {
   if (typeof time !== 'string') return ''
 
   const match = time.match(/^([01]\d|2[0-3]):([0-5]\d)/)
 
   return match ? `${match[1]}:${match[2]}` : ''
-}
-
-// Chuyển số lượt đánh giá về dạng số.
-// Hỗ trợ số dạng 1,234 hoặc chuỗi "1,234+".
-const getReviewCount = (restaurant) => {
-  const value = restaurant.total_review
-
-  if (typeof value === 'number') {
-    return Number.isFinite(value) && value > 0 ? value : 0
-  }
-
-  if (typeof value === 'string') {
-    const normalized = value
-      .trim()
-      .replace(/,/g, '')
-      .replace(/\+/g, '')
-
-    const count = Number(normalized)
-
-    return Number.isFinite(count) && count > 0 ? count : 0
-  }
-
-  return 0
 }
 
 const STATUS_COLORS = {
@@ -396,7 +321,6 @@ function RestaurantMap({
   const markersById = useRef(new Map())
 
   const heatLayer = useRef(null)
-  const radiusMaskLayer = useRef(null)
   const userLocationLayer = useRef(null)
 
   const onSelectRestaurantRef = useRef(onSelectRestaurant)
@@ -410,7 +334,6 @@ function RestaurantMap({
 
   const [showHeatmap, setShowHeatmap] = useState(false)
   const [heatMode, setHeatMode] = useState('density')
-  const [heatRadiusKm, setHeatRadiusKm] = useState(3)
   const [locating, setLocating] = useState(false)
   const [gpsPosition, setGpsPosition] = useState(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
@@ -518,7 +441,6 @@ function RestaurantMap({
       mapInstance.current = null
       markersLayer.current = null
       heatLayer.current = null
-      radiusMaskLayer.current = null
       userLocationLayer.current = null
 
       markersMap.clear()
@@ -764,57 +686,6 @@ function RestaurantMap({
         gpsPosition.accuracy <= 0 ||
         gpsPosition.accuracy > GPS_MAX_ACCURACY_M)
   )
-  const isGpsValid = Boolean(
-    gpsPosition &&
-      Number.isFinite(gpsPosition.latitude) &&
-      Number.isFinite(gpsPosition.longitude) &&
-      Math.abs(gpsPosition.latitude) <= 90 &&
-      Math.abs(gpsPosition.longitude) <= 180 &&
-      !isGpsExpired &&
-      !isGpsInaccurate
-  )
-
-  useEffect(() => {
-    const map = mapInstance.current
-
-    if (!map) return
-
-    if (!showHeatmap || !isGpsValid) {
-      if (
-        radiusMaskLayer.current &&
-        map.hasLayer(radiusMaskLayer.current)
-      ) {
-        map.removeLayer(radiusMaskLayer.current)
-      }
-
-      return
-    }
-
-    const holePoints = createCircleHolePoints(
-      gpsPosition.latitude,
-      gpsPosition.longitude,
-      heatRadiusKm
-    )
-    const latLngs = [WORLD_OUTER_RING, holePoints]
-
-    if (!radiusMaskLayer.current) {
-      radiusMaskLayer.current = L.polygon(latLngs, {
-        interactive: false,
-        bubblingMouseEvents: false,
-        stroke: true,
-        color: 'rgba(15, 23, 42, 0.35)',
-        weight: 1.5,
-        fillColor: '#020617',
-        fillOpacity: 0.55,
-      })
-    } else {
-      radiusMaskLayer.current.setLatLngs(latLngs)
-    }
-
-    if (!map.hasLayer(radiusMaskLayer.current)) {
-      radiusMaskLayer.current.addTo(map)
-    }
-  }, [showHeatmap, isGpsValid, gpsPosition, heatRadiusKm])
 
   useEffect(() => {
     const map = mapInstance.current
@@ -831,19 +702,11 @@ function RestaurantMap({
   }, [showHeatmap])
 
   useEffect(() => {
-    if (showHeatmap && !isGpsValid) {
-      toast.info(
-        'Vui lòng nhấn Vị trí của tôi để lấy GPS hợp lệ trước khi xem bản đồ nhiệt.'
-      )
-    }
-  }, [showHeatmap, isGpsValid, toast])
-
-  useEffect(() => {
     const map = mapInstance.current
 
     if (!map) return
 
-    if (!showHeatmap || !isGpsValid) {
+    if (!showHeatmap) {
       if (heatLayer.current) {
         heatLayer.current.setLatLngs([])
 
@@ -855,158 +718,34 @@ function RestaurantMap({
       return
     }
 
-    let points
-
-    if (heatMode === 'demand') {
-      const rawPoints = Array.isArray(demandHeatmap?.points)
-        ? demandHeatmap.points
-        : []
-
-      const validDemandPoints = rawPoints
-        .map((point) => ({
-          lat: Number(point?.lat),
-          lng: Number(point?.lng),
-          count: Number(point?.count),
-        }))
-        .filter(
-          (point) =>
-            Number.isFinite(point.lat) &&
-            Number.isFinite(point.lng) &&
-            Math.abs(point.lat) <= 90 &&
-            Math.abs(point.lng) <= 180 &&
-            Number.isFinite(point.count) &&
-            point.count > 0 &&
-            getDistanceKm(
-              gpsPosition.latitude,
-              gpsPosition.longitude,
-              point.lat,
-              point.lng
-            ) <= heatRadiusKm
-        )
-
-      const maxCount = Math.max(
-        0,
-        ...validDemandPoints.map((point) => point.count)
-      )
-
-      points =
-        maxCount > 0
-          ? validDemandPoints.map((point) => [
-              point.lat,
-              point.lng,
-              Math.log1p(point.count) / Math.log1p(maxCount),
-            ])
-          : []
-    } else {
-      // Tìm số lượt đánh giá lớn nhất trong danh sách quán.
-      // Dùng làm mốc chuẩn hóa cường độ nhiệt.
-      const maxReviewCount = Math.max(
-        0,
-        ...restaurants.map(getReviewCount)
-      )
-
-      points = restaurants
-        .map((restaurant) => {
-          const lat = Number(
-            restaurant.latitude ?? restaurant.lat
-          )
-
-          const lng = Number(
-            restaurant.longitude ?? restaurant.lng
-          )
-
-          const rating = Number(restaurant.rating)
-          const reviewCount = getReviewCount(restaurant)
-
-          if (
-            !Number.isFinite(lat) ||
-            !Number.isFinite(lng) ||
-            Math.abs(lat) > 90 ||
-            Math.abs(lng) > 180 ||
-            getDistanceKm(
-              gpsPosition.latitude,
-              gpsPosition.longitude,
-              lat,
-              lng
-            ) > heatRadiusKm
-          ) {
-            return null
-          }
-
-          let intensity = 1
-
-          if (heatMode === 'open') {
-            intensity =
-              restaurant.operatingStatus === 'open'
-                ? 1
-                : 0.2
-          }
-
-          if (heatMode === 'quality') {
-            intensity = Number.isFinite(rating)
-              ? Math.max(0.1, Math.min(rating / 5, 1))
-              : 0.2
-          }
-
-          // Chế độ lượt đánh giá:
-          // Chuẩn hóa theo logarit để hạn chế chênh lệch
-          // quá lớn giữa quán có nhiều và ít đánh giá.
-          if (heatMode === 'reviews') {
-            intensity =
-              reviewCount > 0 && maxReviewCount > 0
-                ? Math.log1p(reviewCount) /
-                  Math.log1p(maxReviewCount)
-                : 0.05
-          }
-
-          return [lat, lng, intensity]
-        })
-        .filter(Boolean)
-    }
+    const points = buildHeatmapPoints({
+      heatMode,
+      restaurants,
+      demandHeatmap,
+    })
 
     if (points.length === 0) {
       if (heatLayer.current) {
         heatLayer.current.setLatLngs([])
-    
+
         if (map.hasLayer(heatLayer.current)) {
           map.removeLayer(heatLayer.current)
         }
       }
-    
+
       return
     }
-    
+
     if (!heatLayer.current) {
-      heatLayer.current = new HeatLayer(points, {
-        radius: 27,
-        blur: 22,
-        maxZoom: 17,
-        max: 1,
-        minOpacity: 0.3,
-        gradient: {
-          0.2: '#2563eb',
-          0.4: '#06b6d4',
-          0.6: '#84cc16',
-          0.8: '#facc15',
-          1: '#ef4444',
-        },
-      })
+      heatLayer.current = new HeatLayer(points, HEATMAP_LAYER_OPTIONS)
     } else {
       heatLayer.current.setLatLngs(points)
     }
-    
+
     if (!map.hasLayer(heatLayer.current)) {
       heatLayer.current.addTo(map)
     }
-  }, [
-    restaurants,
-    demandHeatmap,
-    showHeatmap,
-    heatMode,
-    heatRadiusKm,
-    gpsPosition,
-    isGpsValid,
-  ])
+  }, [restaurants, demandHeatmap, showHeatmap, heatMode])
 
   // =====================================================
   // 5. XỬ LÝ CHỌN QUÁN
@@ -1230,34 +969,16 @@ function RestaurantMap({
         </button>
 
         {showHeatmap && (
-          <>
-            <select
-              value={heatMode}
-              onChange={(e) =>
-                setHeatMode(e.target.value)
-              }
-              aria-label="Chế độ bản đồ nhiệt"
-            >
-              <option value="density">Mật độ</option>
-              <option value="open">Đang mở</option>
-              <option value="quality">Chất lượng</option>
-              <option value="reviews">Lượt đánh giá</option>
-              <option value="demand">Đã từng nhận</option>
-            </select>
-
-            <select
-              value={heatRadiusKm}
-              onChange={(e) =>
-                setHeatRadiusKm(Number(e.target.value))
-              }
-              aria-label="Bán kính bản đồ nhiệt"
-            >
-              <option value={1}>1 km</option>
-              <option value={3}>3 km</option>
-              <option value={5}>5 km</option>
-              <option value={10}>10 km</option>
-            </select>
-          </>
+          <select
+            value={normalizeHeatMode(heatMode)}
+            onChange={(e) =>
+              setHeatMode(normalizeHeatMode(e.target.value))
+            }
+            aria-label="Chế độ bản đồ nhiệt"
+          >
+            <option value="density">Mật độ</option>
+            <option value="demand">Đã từng nhận</option>
+          </select>
         )}
 
         <div className="map-location-actions">

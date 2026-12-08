@@ -5,6 +5,12 @@ import { getDiscoverySuggestions } from './services/discoverySuggestionService'
 import RestaurantMap from './features/map/RestaurantMap'
 import { MileageHeader, useMileage } from './features/mileage/MileageProvider'
 import { mileageApi } from './features/mileage/mileageService'
+import { createEdgeSwipeController } from './features/navigation/edgeSwipeBack'
+import {
+  hasActiveOverlay,
+  triggerTopOverlayBack,
+  useOverlayBack,
+} from './features/navigation/useOverlayBack'
 import './App.css'
 
 const DashboardModal = lazy(() => import('./features/dashboard/DashboardModal'))
@@ -351,6 +357,7 @@ function App() {
   const [status, setStatus] = useState('open')
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [selectedRestaurant, setSelectedRestaurant] = useState(null)
+  const [edgeSwipeProgress, setEdgeSwipeProgress] = useState(0)
   const [currentTime, setCurrentTime] = useState(new Date())
   const [statusTime, setStatusTime] = useState(new Date())
   const [weatherLocation, setWeatherLocation] = useState(DEFAULT_WEATHER_LOCATION)
@@ -402,6 +409,23 @@ function App() {
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
   }
+
+  const closeSelectedRestaurant = useCallback(() => setSelectedRestaurant(null), [])
+  const closeDashboard = useCallback(() => setDashboardOpen(false), [])
+
+  useOverlayBack(Boolean(selectedRestaurant), closeSelectedRestaurant, 'restaurant')
+  useOverlayBack(dashboardOpen, closeDashboard, 'dashboard')
+
+  useEffect(() => {
+    const controller = createEdgeSwipeController({
+      target: window,
+      canGoBack: hasActiveOverlay,
+      onBack: triggerTopOverlayBack,
+      onProgress: setEdgeSwipeProgress,
+    })
+
+    return () => controller.destroy()
+  }, [])
 
   // Tải dữ liệu bản đồ nhiệt nhu cầu đơn hàng công khai khi khởi tạo
   useEffect(() => {
@@ -1081,6 +1105,18 @@ function App() {
       )}>
         <DashboardModal onClose={() => setDashboardOpen(false)} />
       </Suspense>
+    )}
+    {edgeSwipeProgress > 0 && (
+      <div
+        className="edge-swipe-indicator"
+        aria-hidden="true"
+        style={{
+          opacity: Math.min(1, 0.35 + edgeSwipeProgress * 0.65),
+          transform: `translate3d(${Math.round(edgeSwipeProgress * 22)}px, -50%, 0)`,
+        }}
+      >
+        ‹
+      </div>
     )}
     </>
   )

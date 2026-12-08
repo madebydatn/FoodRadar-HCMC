@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useFeedback } from '../../components/FeedbackContext'
 import { mileageApi, getStoredToken, storeToken } from './mileageService'
 import { INVALID_ODO_MESSAGE, validateOdo } from './odoValidation'
+import { useOverlayBack } from '../navigation/useOverlayBack'
 import './Mileage.css'
 
 const MileageContext = createContext(null)
@@ -1918,6 +1919,9 @@ function MileagePanel({ onClose }) {
 export function MileageHeader({ children }) {
   const { user, token, logout, currentShift, loading } = useMileage()
   const [open, setOpen] = useState(false)
+  const closeModal = useCallback(() => setOpen(false), [])
+
+  useOverlayBack(open, closeModal, 'mileage')
 
   // Khóa cuộn trang chính khi mở modal
   useEffect(() => {

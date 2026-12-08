@@ -1,6 +1,6 @@
 # FoodRadar HCMC - Tai lieu ban giao du an
 
-Cap nhat: 2026-12-07
+Cap nhat: 2026-12-08
 Branch hien tai: `main`
 Remote: `https://github.com/madebydatn/FoodRadar-HCMC.git`
 Trang tri deploy du kien: `https://madebydatn.github.io/FoodRadar-HCMC/`
@@ -24,7 +24,7 @@ Ba phan chinh:
 - Tim theo ten, dia chi, danh muc va am thuc.
 - Loc theo Dang mo, Da dong hoac Chua ro gio.
 - Trang thai duoc tinh tu `open_time`/`close_time`, ho tro gio qua dem.
-- Xem vi tri tren ban do, marker, popup va heatmap (loc theo ban kinh GPS 1/3/5/10 km, mac dinh 3 km, an marker nha hang va lam toi vung ngoai ban kinh khi bat heatmap).
+- Xem vi tri tren ban do, marker, popup va heatmap toan ban do voi 2 che do (`density` - Mat do, `demand` - Da tung nhan), khong loc theo ban kinh GPS, an marker nha hang khi bat heatmap va khoi phuc khi tat.
 - Lay vi tri hien tai cua nguoi dung.
 - Hien thi thoi tiet hien tai qua Open-Meteo.
 - Bat/tat che do sang/toi.
@@ -276,6 +276,21 @@ npx wrangler secret put BOOTSTRAP_SECRET
 Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. Ban giao can thay doi cac gia tri test/demo truoc khi su dung production; khong doc lai secret qua tai lieu nay hay log.
 
 ## 9. Trang thai kiem tra hien tai
+
+Ngay 2026-12-08 (tinh gon heatmap va bo sung iOS edge swipe back):
+- Loai bo hoan toan logic heatmap theo ban kinh: xoa `heatRadiusKm`, giao dien chon ban kinh (1/3/5/10 km), `radiusMaskLayer`, `WORLD_OUTER_RING`, `createCircleHolePoints()`, `getDistanceKm` trong `RestaurantMap.jsx`, va thong bao bat buoc lay GPS khi bat heatmap. GPS van giu nguyen cho chuc nang "Vi tri cua toi" va danh dau vi tri nhan don.
+- Chi giu 2 che do heatmap: `density` (Mat do, hien thi toan bo `restaurants` hop le) va `demand` (Da tung nhan, hien thi toan bo `demandHeatmap.points` hop le chuan hoa theo `log1p(count)`). Xoa cac che do `open`, `quality`, `reviews`; giu hanh vi an `markersLayer` khi bat heatmap va khoi phuc khi tat.
+- Cau hinh `HeatLayer` moi trong `heatmapUtils.js`: `radius: 15`, `blur: 12`, `minOpacity: 0.22`, `maxZoom: 17`, `max: 1` (giam tu `radius: 27`, `blur: 22`, `minOpacity: 0.3`) de giam lan toa va giu chu de doc hon.
+- Nhan duong va gioi han ky thuat: tile nen Geoapify `osm-bright/{z}/{x}/{y}.png` la anh raster gop chung nen ban do va chu ten duong, khong co lop nhan duong doc lap. Da giam `radius`, `blur` va `minOpacity` cua `HeatLayer` de han che che chu; muon tach han nhan duong len tren heatmap/marker can chuyen sang vector tiles hoac mot lop tile nhan rieng (chua thuoc pham vi task nay).
+- iOS edge swipe back & History API: bo sung `useOverlayBack` (dong bo stack modal/overlay voi `window.history.pushState` va `popstate`, uu tien dong hop thoai xac nhan -> Dashboard / Mileage / Auth -> bo chon quan) va `createEdgeSwipeController` (bat vuot tu sat canh trai `<= 24px` sang phai >= `64px` hoac flick nhanh >= `40px`, huy khi vuot doc/nguoc chieu/`touchcancel`, bo qua `.leaflet-container`, vung cuon ngang va `input`/`textarea`/`select`, ho tro `prefers-reduced-motion`).
+- File thay doi/them moi: `frontend-react/src/features/map/RestaurantMap.jsx`, `frontend-react/src/features/map/heatmapUtils.js`, `frontend-react/src/features/map/heatmapUtils.test.js`, `frontend-react/src/features/navigation/edgeSwipeBack.js`, `frontend-react/src/features/navigation/edgeSwipeBack.test.js`, `frontend-react/src/features/navigation/useOverlayBack.js`, `frontend-react/src/components/FeedbackProvider.jsx`, `frontend-react/src/features/mileage/MileageProvider.jsx`, `frontend-react/src/App.jsx`, `frontend-react/src/App.css`, `HANDOVER.md`.
+- Regression test da them: `heatmapUtils.test.js` (5 test: 2 che do hop le, thong so `HeatLayer` gon hon, `density` va `demand` khong loc GPS, xu ly `demand` rong/thieu) va `edgeSwipeBack.test.js` (6 test: vuot canh trai, khong co overlay, vuot giua man hinh, vuot doc, bo qua Leaflet/cuon ngang/form, `touchcancel` va cleanup listener).
+- Ket qua lenh kiem tra:
+  - `node --test src/features/map/heatmapUtils.test.js src/features/navigation/edgeSwipeBack.test.js src/features/dashboard/incomeChartData.test.js src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (frontend-react): 32 pass, 0 fail.
+  - `npx.cmd eslint src/features/map/RestaurantMap.jsx src/features/map/heatmapUtils.js src/features/map/heatmapUtils.test.js src/features/navigation/edgeSwipeBack.js src/features/navigation/edgeSwipeBack.test.js src/features/navigation/useOverlayBack.js src/components/FeedbackProvider.jsx` (frontend-react): thanh cong (0 loi).
+  - `npm.cmd run lint` (frontend-react): that bai voi 11 loi va 2 warning da co san ngoai pham vi trong `public/sw.js`, `src/App.jsx` (dong 648), `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` va `vite.config.js` (khong co loi nao tu code moi them).
+  - `npm.cmd run build` (frontend-react): thanh cong (`vite build`, 643 modules).
+- Chua kiem tra tren thiet bi that: chua test truc quan heatmap tren Desktop, iPhone Safari, iOS PWA standalone, Light mode / Dark mode, hoac xac minh thuc te thao tac vuot canh trai tren iPhone that. Trang thai: da sua local tren `main` (commit nen `f958528`), chua commit/push/deploy.
 
 Ngay 2026-12-07 (mo rong tong hop tuan cho bo loc Thang nay):
 - `30d` va `month` cung dung helper `prepareIncomeChartData()` de hien thi theo tuan lich thu Hai-Chu nhat; `today` va `7d` van theo ngay.

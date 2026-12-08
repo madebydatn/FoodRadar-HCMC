@@ -3636,5 +3636,34 @@
   outline-offset: 2px;
 }
 
+.edge-swipe-indicator {
+  position: fixed;
+  left: 6px;
+  top: 50%;
+  z-index: 3500;
+  width: 34px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-elevated);
+  color: var(--primary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edge-swipe-indicator {
+    transform: translate3d(8px, -50%, 0) !important;
+    transition: none !important;
+  }
+}
+
 
 
