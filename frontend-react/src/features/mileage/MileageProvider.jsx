@@ -294,6 +294,151 @@ function getOrdersSignature(orders) {
   ]))
 }
 
+function parseOrderFormValues(fareInput, bonusInput, tipInput) {
+  const values = [
+    fareInput,
+    bonusInput === '' ? '0' : bonusInput,
+    tipInput === '' ? '0' : tipInput,
+  ]
+
+  const valid = values.every(value =>
+    /^\d+$/.test(String(value)) &&
+    Number.isSafeInteger(Number(value))
+  )
+
+  if (!valid) {
+    return { error: 'Các khoản tiền phải là số nguyên không âm.' }
+  }
+
+  const order = {
+    fare: Number(fareInput),
+    bonus: Number(bonusInput || 0),
+    tip: Number(tipInput || 0),
+  }
+
+  if (!Number.isSafeInteger(order.fare + order.bonus + order.tip)) {
+    return { error: 'Tổng thu nhập vượt giới hạn cho phép.' }
+  }
+
+  return { order }
+}
+
+function OrderCard({
+  order,
+  index,
+  busy,
+  isEditing,
+  editValues,
+  onEditChange,
+  onStartEdit,
+  onCancelEdit,
+  onSaveEdit,
+  onDelete,
+  idPrefix,
+}) {
+  return (
+    <article className="mileage-order-card" key={order.id}>
+      <div className="mileage-order-heading">
+        <strong>Đơn #{index + 1}</strong>
+        <small>{formatDateTime(order.created_at)}</small>
+      </div>
+
+      {isEditing ? (
+        <form className="mileage-order-edit-form" onSubmit={onSaveEdit}>
+          <label htmlFor={`${idPrefix}-fare-${order.id}`}>Cước chuyến (VNĐ)</label>
+          <input
+            id={`${idPrefix}-fare-${order.id}`}
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            required
+            disabled={busy}
+            value={editValues.fare}
+            onChange={(event) => onEditChange('fare', event.target.value)}
+            placeholder="Ví dụ: 35000"
+          />
+
+          <label htmlFor={`${idPrefix}-bonus-${order.id}`}>Thưởng (VNĐ)</label>
+          <input
+            id={`${idPrefix}-bonus-${order.id}`}
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            disabled={busy}
+            value={editValues.bonus}
+            onChange={(event) => onEditChange('bonus', event.target.value)}
+            placeholder="0"
+          />
+
+          <label htmlFor={`${idPrefix}-tip-${order.id}`}>Típ (VNĐ)</label>
+          <input
+            id={`${idPrefix}-tip-${order.id}`}
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            disabled={busy}
+            value={editValues.tip}
+            onChange={(event) => onEditChange('tip', event.target.value)}
+            placeholder="0"
+          />
+
+          <div className="mileage-order-edit-actions">
+            <button
+              type="submit"
+              className="mileage-primary-button"
+              disabled={busy || editValues.fare === ''}
+            >
+              {busy ? 'Đang lưu...' : 'Lưu thay đổi'}
+            </button>
+            <button
+              type="button"
+              className="mileage-secondary-button"
+              disabled={busy}
+              onClick={onCancelEdit}
+            >
+              Hủy
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <div className="mileage-order-values">
+            <span>Cước chuyến: {formatVnd(order.fare)}</span>
+            <span>Thưởng: {formatVnd(order.bonus)}</span>
+            <span>Típ: {formatVnd(order.tip)}</span>
+          </div>
+
+          <div className="mileage-order-total">
+            <strong>{formatVnd(order.total_income)}</strong>
+
+            <div className="mileage-order-actions">
+              <button
+                type="button"
+                className="mileage-order-edit-btn"
+                disabled={busy}
+                onClick={() => onStartEdit(order)}
+              >
+                Sửa
+              </button>
+              <button
+                type="button"
+                className="mileage-order-delete-btn"
+                disabled={busy}
+                onClick={() => onDelete(order)}
+              >
+                Xóa
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </article>
+  )
+}
+
 function preventInvalidOdoKey(event, setError) {
   if (
     event.key.length === 1 &&
@@ -371,6 +516,12 @@ function MileagePanel({ onClose }) {
   const [selectedHistoryShiftId, setSelectedHistoryShiftId] = useState(null)
   const [historyOrders, setHistoryOrders] = useState([])
   const [historyOrdersBusy, setHistoryOrdersBusy] = useState(false)
+  const [editingHistoryOrderId, setEditingHistoryOrderId] = useState(null)
+  const [editHistoryOrderValues, setEditHistoryOrderValues] = useState({
+    fare: '',
+    bonus: '',
+    tip: '',
+  })
 
   const [lastShiftBusy, setLastShiftBusy] = useState(false)
   const [lastShiftMessage, setLastShiftMessage] = useState('')
@@ -382,6 +533,13 @@ function MileagePanel({ onClose }) {
   const [orderBonus, setOrderBonus] = useState('')
   const [orderTip, setOrderTip] = useState('')
   const [orderBusy, setOrderBusy] = useState(false)
+  const [editingOrderId, setEditingOrderId] = useState(null)
+  const [editingOrderShiftId, setEditingOrderShiftId] = useState(null)
+  const [editOrderValues, setEditOrderValues] = useState({
+    fare: '',
+    bonus: '',
+    tip: '',
+  })
   const ordersSignatureRef = useRef('[]')
   const ordersShiftIdRef = useRef(null)
   const ordersVersionRef = useRef(0)
@@ -438,6 +596,7 @@ function MileagePanel({ onClose }) {
   const handleOpenHistoryDetails = async (shiftId) => {
     setSelectedHistoryShiftId(shiftId)
     setHistoryOrders([])
+    setEditingHistoryOrderId(null)
     setHistoryOrdersBusy(true)
     setError('')
     setMessage('')
@@ -455,7 +614,62 @@ function MileagePanel({ onClose }) {
   const handleBackToHistory = () => {
     setSelectedHistoryShiftId(null)
     setHistoryOrders([])
+    setEditingHistoryOrderId(null)
     setHistoryOrdersBusy(false)
+  }
+
+  const handleStartEditHistoryOrder = (order) => {
+    if (historyOrdersBusy) return
+    setEditingHistoryOrderId(order.id)
+    setEditHistoryOrderValues({
+      fare: String(order.fare ?? ''),
+      bonus: String(order.bonus ?? 0),
+      tip: String(order.tip ?? 0),
+    })
+  }
+
+  const handleCancelEditHistoryOrder = () => {
+    if (historyOrdersBusy) return
+    setEditingHistoryOrderId(null)
+  }
+
+  const handleChangeEditHistoryOrder = (field, value) => {
+    setEditHistoryOrderValues((prev) => ({ ...prev, [field]: value }))
+  }
+
+  const handleSaveEditHistoryOrder = async (event) => {
+    event.preventDefault()
+    if (!editingHistoryOrderId || historyOrdersBusy) return
+
+    const parsed = parseOrderFormValues(
+      editHistoryOrderValues.fare,
+      editHistoryOrderValues.bonus,
+      editHistoryOrderValues.tip
+    )
+
+    if (parsed.error) {
+      setError(parsed.error)
+      return
+    }
+
+    setHistoryOrdersBusy(true)
+    setError('')
+    setMessage('')
+
+    try {
+      await mileageApi.updateShiftOrder(token, editingHistoryOrderId, parsed.order)
+      const result = await mileageApi.shiftOrders(
+        token,
+        selectedHistoryShiftId
+      )
+      setHistoryOrders(result.orders || [])
+      setEditingHistoryOrderId(null)
+      toast.success('Đã cập nhật đơn hàng.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setHistoryOrdersBusy(false)
+    }
   }
 
   const handleDeleteHistoryOrder = (order) => {
@@ -469,6 +683,9 @@ function MileagePanel({ onClose }) {
         setHistoryOrdersBusy(true)
         try {
           await mileageApi.deleteShiftOrder(token, order.id)
+          if (editingHistoryOrderId === order.id) {
+            setEditingHistoryOrderId(null)
+          }
           const result = await mileageApi.shiftOrders(
             token,
             selectedHistoryShiftId
@@ -778,32 +995,9 @@ function MileagePanel({ onClose }) {
   const handleAddOrder = async (event) => {
     event.preventDefault()
 
-  const values = [
-    orderFare,
-    orderBonus === '' ? '0' : orderBonus,
-    orderTip === '' ? '0' : orderTip,
-  ]
-
-    const valid = values.every(value =>
-      /^\d+$/.test(String(value)) &&
-      Number.isSafeInteger(Number(value))
-    )
-
-    if (!valid) {
-      setError('Các khoản tiền phải là số nguyên không âm.')
-      return
-    }
-
-    const order = {
-      fare: Number(orderFare),
-      bonus: Number(orderBonus || 0),
-      tip: Number(orderTip || 0),
-    }
-
-    if (!Number.isSafeInteger(
-      order.fare + order.bonus + order.tip
-    )) {
-      setError('Tổng thu nhập vượt giới hạn cho phép.')
+    const parsed = parseOrderFormValues(orderFare, orderBonus, orderTip)
+    if (parsed.error) {
+      setError(parsed.error)
       return
     }
 
@@ -815,7 +1009,7 @@ function MileagePanel({ onClose }) {
       await mileageApi.createShiftOrder(
         token,
         currentShift.id,
-        order
+        parsed.order
       )
 
       invalidateOrderState()
@@ -826,6 +1020,59 @@ function MileagePanel({ onClose }) {
       setOrderTip('')
 
       setMessage('Đã lưu đơn hàng.')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setOrderBusy(false)
+    }
+  }
+
+  const handleStartEditOrder = (order) => {
+    if (orderBusy) return
+    setEditingOrderId(order.id)
+    setEditingOrderShiftId(currentShift?.id || null)
+    setEditOrderValues({
+      fare: String(order.fare ?? ''),
+      bonus: String(order.bonus ?? 0),
+      tip: String(order.tip ?? 0),
+    })
+  }
+
+  const handleCancelEditOrder = () => {
+    if (orderBusy) return
+    setEditingOrderId(null)
+    setEditingOrderShiftId(null)
+  }
+
+  const handleChangeEditOrder = (field, value) => {
+    setEditOrderValues((prev) => ({ ...prev, [field]: value }))
+  }
+
+  const handleSaveEditOrder = async (event) => {
+    event.preventDefault()
+    if (!editingOrderId || orderBusy) return
+
+    const parsed = parseOrderFormValues(
+      editOrderValues.fare,
+      editOrderValues.bonus,
+      editOrderValues.tip
+    )
+    if (parsed.error) {
+      setError(parsed.error)
+      return
+    }
+
+    setOrderBusy(true)
+    setError('')
+    setMessage('')
+
+    try {
+      await mileageApi.updateShiftOrder(token, editingOrderId, parsed.order)
+      invalidateOrderState()
+      await loadOrders(currentShift.id)
+      setEditingOrderId(null)
+      setEditingOrderShiftId(null)
+      setMessage('Đã cập nhật đơn hàng.')
     } catch (err) {
       setError(err.message)
     } finally {
@@ -844,6 +1091,9 @@ function MileagePanel({ onClose }) {
         setOrderBusy(true)
         try {
           await mileageApi.deleteShiftOrder(token, order.id)
+          if (editingOrderId === order.id) {
+            setEditingOrderId(null)
+          }
           invalidateOrderState()
           await loadOrders(currentShift.id)
           toast.success('Đã xóa đơn hàng.')
@@ -1266,30 +1516,23 @@ function MileagePanel({ onClose }) {
                       </p>
                     ) : (
                       orders.map((order, index) => (
-                        <article className="mileage-order-card" key={order.id}>
-                          <div className="mileage-order-heading">
-                            <strong>Đơn #{index + 1}</strong>
-                            <small>{formatDateTime(order.created_at)}</small>
-                          </div>
-
-                          <div className="mileage-order-values">
-                            <span>Cước chuyến: {formatVnd(order.fare)}</span>
-                            <span>Thưởng: {formatVnd(order.bonus)}</span>
-                            <span>Típ: {formatVnd(order.tip)}</span>
-                          </div>
-
-                          <div className="mileage-order-total">
-                            <strong>{formatVnd(order.total_income)}</strong>
-
-                            <button
-                              type="button"
-                              disabled={orderBusy}
-                              onClick={() => handleDeleteOrder(order)}
-                            >
-                              Xóa
-                            </button>
-                          </div>
-                        </article>
+                        <OrderCard
+                          key={order.id}
+                          order={order}
+                          index={index}
+                          busy={orderBusy}
+                          isEditing={
+                            editingOrderId === order.id &&
+                            editingOrderShiftId === currentShift?.id
+                          }
+                          editValues={editOrderValues}
+                          onEditChange={handleChangeEditOrder}
+                          onStartEdit={handleStartEditOrder}
+                          onCancelEdit={handleCancelEditOrder}
+                          onSaveEdit={handleSaveEditOrder}
+                          onDelete={handleDeleteOrder}
+                          idPrefix="active-edit"
+                        />
                       ))
                     )}
                   </div>
@@ -1716,7 +1959,7 @@ function MileagePanel({ onClose }) {
                 <div className="mileage-history-orders">
                   <h4>Danh sách đơn hàng</h4>
 
-                  {historyOrdersBusy ? (
+                  {historyOrdersBusy && historyOrders.length === 0 ? (
                     <p className="mileage-empty-copy">
                       Đang tải đơn hàng...
                     </p>
@@ -1727,30 +1970,20 @@ function MileagePanel({ onClose }) {
                   ) : (
                     <div className="mileage-order-list">
                       {historyOrders.map((order, index) => (
-                        <article className="mileage-order-card" key={order.id}>
-                          <div className="mileage-order-heading">
-                            <strong>Đơn #{index + 1}</strong>
-                            <small>{formatDateTime(order.created_at)}</small>
-                          </div>
-
-                          <div className="mileage-order-values">
-                            <span>Cước chuyến: {formatVnd(order.fare)}</span>
-                            <span>Thưởng: {formatVnd(order.bonus)}</span>
-                            <span>Típ: {formatVnd(order.tip)}</span>
-                          </div>
-
-                          <div className="mileage-order-total">
-                            <strong>{formatVnd(order.total_income)}</strong>
-
-                            <button
-                              type="button"
-                              disabled={historyOrdersBusy}
-                              onClick={() => handleDeleteHistoryOrder(order)}
-                            >
-                              Xóa
-                            </button>
-                          </div>
-                        </article>
+                        <OrderCard
+                          key={order.id}
+                          order={order}
+                          index={index}
+                          busy={historyOrdersBusy}
+                          isEditing={editingHistoryOrderId === order.id}
+                          editValues={editHistoryOrderValues}
+                          onEditChange={handleChangeEditHistoryOrder}
+                          onStartEdit={handleStartEditHistoryOrder}
+                          onCancelEdit={handleCancelEditHistoryOrder}
+                          onSaveEdit={handleSaveEditHistoryOrder}
+                          onDelete={handleDeleteHistoryOrder}
+                          idPrefix="history-edit"
+                        />
                       ))}
                     </div>
                   )}

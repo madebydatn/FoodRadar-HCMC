@@ -1,6 +1,6 @@
 # FoodRadar HCMC - Tai lieu ban giao du an
 
-Cap nhat: 2026-12-08
+Cap nhat: 2026-12-09
 Branch hien tai: `main`
 Remote: `https://github.com/madebydatn/FoodRadar-HCMC.git`
 Trang tri deploy du kien: `https://madebydatn.github.io/FoodRadar-HCMC/`
@@ -34,7 +34,7 @@ Ba phan chinh:
 - Dang ky, dang nhap, dang xuat va logout khi session het han/bi thu hoi.
 - Cau hinh ten xe, loai nhien lieu va muc tieu hao.
 - Bat dau ca voi so km bat dau.
-- Them/xoa don hang voi tien don, thuong va tip.
+- Them/sua/xoa don hang voi tien don, thuong va tip.
 - Ket thuc ca voi km ket thuc.
 - Lay gia nhien lieu tu API, hoac cho phep gia nhien lieu thu cong theo luong xu ly hien co.
 - Xem lich su ca, khoang cach, nhien lieu va chi phi.
@@ -276,6 +276,26 @@ npx wrangler secret put BOOTSTRAP_SECRET
 Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. Ban giao can thay doi cac gia tri test/demo truoc khi su dung production; khong doc lai secret qua tai lieu nay hay log.
 
 ## 9. Trang thai kiem tra hien tai
+
+Ngay 2026-12-09 (bo sung chuc nang sua don hang da luu):
+- Muc tieu va nguyen nhan: cho phep tai xe chinh sua lai cuoc chuyen (`fare`), thuong (`bonus`) va tip (`tip`) cua don hang da luu tai ca 2 vi tri: danh sach don hang trong ca dang hoat dong va chi tiet lich su ca da ket thuc.
+- API moi: `PATCH /api/orders/:id` trong `cloudflare/worker/src/index.js`:
+  - Yeu cau Bearer token (`requireAuth`), kiem tra quyen so huu qua `EXISTS (SELECT 1 FROM shifts s WHERE s.id = shift_orders.shift_id AND s.user_id = ?)` bang SQL bind parameters.
+  - Validate 3 khoan tien (`fare`, `bonus`, `tip`) la so nguyen an toan khong am (`Number.isSafeInteger(v) && v >= 0`) va tong `total_income` la so nguyen an toan; dung chung helper `parseOrderAmounts()` voi `handleCreateShiftOrder`.
+  - Cap nhat truc tiep `shift_orders` (`fare`, `bonus`, `tip`, `total_income`), khong doi `id`, `shift_id`, `created_at`, khong tao ban ghi moi; cho phep sua don thuoc ca `active` va `completed`; tra 404 neu don khong ton tai hoac khong thuoc nguoi dung.
+  - Khong thay doi schema/migration, khong thay doi API them/xoa don va cong thuc tinh chi phi nhien lieu.
+- Frontend (`frontend-react/src/features/mileage/`):
+  - Them `mileageApi.updateShiftOrder(token, orderId, order)` trong `mileageService.js`.
+  - Them nut **Sua** canh nut **Xoa** cho tung don hang o ca dang chay va lich su ca; form sua inline (`OrderCard`) dien san `fare`, `bonus`, `tip`, co nut **Luu thay doi** va **Huy**, tach biet hoan toan voi state form them don dang nhap.
+  - Ca dang hoat dong goi `invalidateOrderState()` va `loadOrders(currentShift.id)` (qua `replaceOrders`) de vo hieu hoa preview chi phi nhien lieu khi danh sach don thay doi; lich su ca tai lai `historyOrders` ma giu nguyen `selectedHistoryShiftId`, cap nhat tong thu nhap tuong ung va giu lai form/du lieu dang sua neu API loi.
+- File thay doi/them moi: `cloudflare/worker/src/index.js`, `cloudflare/worker/test/orders.test.js`, `frontend-react/src/features/mileage/mileageService.js`, `frontend-react/src/features/mileage/MileageProvider.jsx`, `frontend-react/src/features/mileage/Mileage.css`, `HANDOVER.md`.
+- Regression test da them (`cloudflare/worker/test/orders.test.js`): 5 test case qua `worker.fetch()` + SQLite `:memory:` bao phu ca 15 tinh huong (xac thuc Bearer, chu so huu sua don ca active giu nguyen `id`/`shift_id`/`created_at`/so ban ghi, sua don ca `completed` + cap nhat `GET /api/shifts/:id/orders` va `GET /api/dashboard/summary`, chan nguoi dung khac & don khong ton tai 404, tu choi so am/thap phan/chuoi/vuot `MAX_SAFE_INTEGER` ma khong doi DB).
+- Ket qua lenh kiem tra:
+  - `node --test test/orders.test.js test/dashboard.test.js test/dashboardTime.test.js` (`cloudflare/worker`): 31 pass, 0 fail.
+  - `node --test src/features/map/heatmapUtils.test.js src/features/navigation/edgeSwipeBack.test.js src/features/dashboard/incomeChartData.test.js src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (`frontend-react`): 32 pass, 0 fail.
+  - `npx.cmd eslint src/features/mileage/mileageService.js src/features/mileage/MileageProvider.jsx` (`frontend-react`): 0 loi tu code moi them; `MileageProvider.jsx` con 4 loi va 2 warning da co san ngoai pham vi (lines 274, 716, 717, 843, 1325, 1326).
+  - `npm.cmd run build` (`frontend-react`): thanh cong (`vite build`, 643 modules, built in 799ms).
+- Chua kiem tra tren thiet bi that: chua test giao dien sua don hang truc tiep tren trinh duyet desktop, iPhone Safari/PWA, Light/Dark mode, va chua chay end-to-end voi Wrangler/D1 that. Trang thai: da sua local tren `main` (commit nen `187cb08`), chua commit, push hay deploy.
 
 Ngay 2026-12-08 (tinh gon heatmap va bo sung iOS edge swipe back):
 - Loai bo hoan toan logic heatmap theo ban kinh: xoa `heatRadiusKm`, giao dien chon ban kinh (1/3/5/10 km), `radiusMaskLayer`, `WORLD_OUTER_RING`, `createCircleHolePoints()`, `getDistanceKm` trong `RestaurantMap.jsx`, va thong bao bat buoc lay GPS khi bat heatmap. GPS van giu nguyen cho chuc nang "Vi tri cua toi" va danh dau vi tri nhan don.

@@ -94,6 +94,13 @@ export const mileageApi = {
       body: order,
     }),
 
+  updateShiftOrder: (token, orderId, order) =>
+    request(`/orders/${encodeURIComponent(orderId)}`, {
+      method: 'PATCH',
+      token,
+      body: order,
+    }),
+
   deleteShiftOrder: (token, orderId) =>
     request(`/orders/${encodeURIComponent(orderId)}`, {
       method: 'DELETE',

@@ -1004,6 +1004,70 @@
   cursor: pointer;
 }
 
+.mileage-order-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mileage-order-total .mileage-order-edit-btn {
+  color: #176da7;
+}
+
+.mileage-order-total button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.mileage-order-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border, #dceaf4);
+}
+
+.mileage-order-edit-form label {
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--muted, #748b9e);
+}
+
+.mileage-order-edit-form input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid var(--border, #dceaf4);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--ink, #102a43);
+  font: inherit;
+  font-size: 13px;
+}
+
+.mileage-order-edit-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mileage-order-edit-actions button {
+  flex: 1;
+  min-height: 36px;
+}
+
+[data-theme="dark"] .mileage-order-total .mileage-order-edit-btn {
+  color: #7dd3fc;
+}
+
+[data-theme="dark"] .mileage-order-edit-form input {
+  background: var(--surface-2, #132232);
+  border-color: var(--border, #284057);
+  color: var(--ink, #e6eff8);
+}
+
 .mileage-order-summary {
   display: flex;
   justify-content: space-between;
@@ -1716,6 +1780,15 @@
     background: rgba(214, 69, 69, 0.18);
   }
 
+  .mileage-history-detail-screen .mileage-order-total .mileage-order-edit-btn {
+    background: rgba(23, 109, 167, 0.1);
+    color: #176da7;
+  }
+
+  .mileage-history-detail-screen .mileage-order-total .mileage-order-edit-btn:active {
+    background: rgba(23, 109, 167, 0.2);
+  }
+
   /* Dark Mode */
   [data-theme="dark"] .mileage-history-detail-screen .mileage-order-total button {
     background: rgba(239, 68, 68, 0.15);
@@ -1724,6 +1797,24 @@
 
   [data-theme="dark"] .mileage-history-detail-screen .mileage-order-total button:active {
     background: rgba(239, 68, 68, 0.28);
+  }
+
+  [data-theme="dark"] .mileage-history-detail-screen .mileage-order-total .mileage-order-edit-btn {
+    background: rgba(56, 189, 248, 0.15);
+    color: #7dd3fc;
+  }
+
+  [data-theme="dark"] .mileage-history-detail-screen .mileage-order-total .mileage-order-edit-btn:active {
+    background: rgba(56, 189, 248, 0.28);
+  }
+
+  .mileage-order-edit-form input {
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  .mileage-order-edit-actions button {
+    min-height: 40px;
   }
 }
 

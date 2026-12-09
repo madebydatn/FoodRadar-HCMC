@@ -748,24 +748,31 @@ async function handleGetShiftOrders(env, auth, shiftId) {
   return json({ orders: result.results || [] })
 }
 
-async function handleCreateShiftOrder(request, env, auth, shiftId) {
-  const body = await readJson(request)
-
+function parseOrderAmounts(body) {
   const values = [body?.fare, body?.bonus, body?.tip]
 
   if (!values.every(value =>
     Number.isSafeInteger(value) && value >= 0
   )) {
-    return fail('Tiền đơn hàng, thưởng và tiền tip phải là số nguyên không âm.')
+    return { error: 'Tiền đơn hàng, thưởng và tiền tip phải là số nguyên không âm.' }
   }
 
   const [fare, bonus, tip] = values
   const totalIncome = fare + bonus + tip
 
   if (!Number.isSafeInteger(totalIncome)) {
-    return fail('Tổng thu nhập vượt giới hạn cho phép.')
+    return { error: 'Tổng thu nhập vượt giới hạn cho phép.' }
   }
 
+  return { fare, bonus, tip, totalIncome }
+}
+
+async function handleCreateShiftOrder(request, env, auth, shiftId) {
+  const body = await readJson(request)
+  const parsed = parseOrderAmounts(body)
+  if (parsed.error) return fail(parsed.error)
+
+  const { fare, bonus, tip, totalIncome } = parsed
   const id = makeId()
   const createdAt = nowIso()
 
@@ -800,6 +807,38 @@ async function handleCreateShiftOrder(request, env, auth, shiftId) {
   `).bind(id).first()
 
   return json({ order }, 201)
+}
+
+async function handleUpdateShiftOrder(request, env, auth, orderId) {
+  const body = await readJson(request)
+  const parsed = parseOrderAmounts(body)
+  if (parsed.error) return fail(parsed.error)
+
+  const { fare, bonus, tip, totalIncome } = parsed
+
+  const result = await env.DB.prepare(`
+    UPDATE shift_orders
+    SET fare = ?, bonus = ?, tip = ?, total_income = ?
+    WHERE id = ?
+      AND EXISTS (
+        SELECT 1
+        FROM shifts s
+        WHERE s.id = shift_orders.shift_id
+          AND s.user_id = ?
+      )
+  `).bind(fare, bonus, tip, totalIncome, orderId, auth.user.id).run()
+
+  if (Number(result.meta?.changes || 0) === 0) {
+    return fail('Đơn hàng không tồn tại hoặc bạn không có quyền cập nhật.', 404)
+  }
+
+  const order = await env.DB.prepare(`
+    SELECT id, shift_id, fare, bonus, tip, total_income, created_at
+    FROM shift_orders
+    WHERE id = ?
+  `).bind(orderId).first()
+
+  return json({ order })
 }
 
 async function handleDeleteShiftOrder(env, auth, orderId) {
@@ -1532,6 +1571,13 @@ export default {
               path.match(/^\/api\/shifts\/[^/]+\/orders$/)
             ) {
               response = await handleCreateShiftOrder(
+                request, env, auth, path.split('/')[3]
+              )
+            } else if (
+              method === 'PATCH' &&
+              path.match(/^\/api\/orders\/[^/]+$/)
+            ) {
+              response = await handleUpdateShiftOrder(
                 request, env, auth, path.split('/')[3]
               )
             } else if (
