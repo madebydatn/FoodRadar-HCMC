@@ -1,16 +1,38 @@
 export function createOverlayBackManager(getWindow) {
   const overlayStack = []
   const pendingHistoryBackTimers = new Map()
-  let backPending = false
+  let backPending = null
   let popstateListenerAttached = false
+  let nextRegistrationId = 1
 
-  const handlePopstate = (event) => {
-    backPending = false
+  const handlePopstate = () => {
+    const pendingBack = backPending
+    backPending = null
 
     if (overlayStack.length === 0) return
 
-    const activeBackId = event.state?.foodradarBackId || null
     const topEntry = overlayStack[overlayStack.length - 1]
+    const win = getWindow()
+    const activeBackId = win?.history?.state?.foodradarBackId || null
+    const reopenedWhileBackPending =
+      pendingBack?.reopenedRegistrationId === topEntry.registrationId
+
+    if (reopenedWhileBackPending) {
+      if (topEntry.id !== activeBackId && win?.history?.pushState) {
+        const currentState = win.history.state
+        const nextState = currentState && typeof currentState === 'object'
+          ? { ...currentState, foodradarBackId: topEntry.id }
+          : { foodradarBackId: topEntry.id }
+
+        win.history.pushState(nextState, '')
+      }
+
+      if (pendingBack.backAgainRegistrationId === topEntry.registrationId) {
+        backPending = topEntry
+        win?.history?.back()
+      }
+      return
+    }
 
     if (topEntry.id !== activeBackId) {
       overlayStack.pop()
@@ -40,7 +62,16 @@ export function createOverlayBackManager(getWindow) {
     if (existingEntry) {
       existingEntry.onClose = onClose
     } else {
-      overlayStack.push({ id: entryId, onClose })
+      overlayStack.push({
+        id: entryId,
+        onClose,
+        registrationId: nextRegistrationId++,
+      })
+    }
+
+    if (backPending) {
+      const topEntry = overlayStack[overlayStack.length - 1]
+      backPending.reopenedRegistrationId = topEntry.registrationId
     }
 
     if (
@@ -76,7 +107,7 @@ export function createOverlayBackManager(getWindow) {
         win.history.state?.foodradarBackId === entryId &&
         !backPending
       ) {
-        backPending = true
+        backPending = {}
         win.history.back()
       }
     }, 0)
@@ -91,16 +122,21 @@ export function createOverlayBackManager(getWindow) {
     },
     triggerTopOverlayBack() {
       if (overlayStack.length === 0) return false
-      if (backPending) return true
+      const topEntry = overlayStack[overlayStack.length - 1]
+      if (backPending) {
+        if (backPending.reopenedRegistrationId === topEntry.registrationId) {
+          backPending.backAgainRegistrationId = topEntry.registrationId
+        }
+        return true
+      }
 
       const win = getWindow()
-      const topEntry = overlayStack[overlayStack.length - 1]
 
       if (
         win?.history &&
         win.history.state?.foodradarBackId === topEntry.id
       ) {
-        backPending = true
+        backPending = {}
         win.history.back()
         return true
       }
@@ -119,7 +155,7 @@ export function createOverlayBackManager(getWindow) {
       }
       pendingHistoryBackTimers.clear()
       overlayStack.length = 0
-      backPending = false
+      backPending = null
       popstateListenerAttached = false
     },
   }

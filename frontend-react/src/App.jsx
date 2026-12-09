@@ -360,6 +360,7 @@ function App() {
   const [status, setStatus] = useState('open')
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [selectedRestaurant, setSelectedRestaurant] = useState(null)
+  const [gpsPosition, setGpsPosition] = useState(null)
   const [edgeSwipeProgress, setEdgeSwipeProgress] = useState(0)
   const [currentTime, setCurrentTime] = useState(new Date())
   const [statusTime, setStatusTime] = useState(new Date())
@@ -868,6 +869,8 @@ function App() {
               selectedRestaurant={selectedRestaurant}
               onSelectRestaurant={setSelectedRestaurant}
               onUserLocationChange={handleUserLocationChange}
+              gpsPosition={gpsPosition}
+              onGpsPositionChange={setGpsPosition}
               demandHeatmap={demandHeatmap}
               demandHeatmapError={demandHeatmapError}
               isAuthenticated={Boolean(user)}

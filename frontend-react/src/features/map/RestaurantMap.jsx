@@ -9,6 +9,12 @@ import {
   buildHeatmapPoints,
   normalizeHeatMode,
 } from './heatmapUtils'
+import {
+  GPS_MAX_AGE_MS,
+  isGpsPositionAccurate,
+  isGpsPositionExpired,
+  syncUserLocationLayer,
+} from './userLocationLayer'
 
 const GEOAPIFY_API_KEY = '3f76474ea82c43a1bda50def5e4b66a6'
 
@@ -301,14 +307,13 @@ const calculatePopupTargetCenter = (
 // COMPONENT BẢN ĐỒ
 // =====================================================
 
-const GPS_MAX_AGE_MS = 2 * 60 * 1000
-const GPS_MAX_ACCURACY_M = 1000
-
 function RestaurantMap({
   restaurants = [],
   selectedRestaurant,
   onSelectRestaurant,
   onUserLocationChange,
+  gpsPosition,
+  onGpsPositionChange,
   demandHeatmap = { points: [], total_orders: 0, total_cells: 0 },
   demandHeatmapError = '',
   isAuthenticated = false,
@@ -335,7 +340,6 @@ function RestaurantMap({
   const [showHeatmap, setShowHeatmap] = useState(false)
   const [heatMode, setHeatMode] = useState('density')
   const [locating, setLocating] = useState(false)
-  const [gpsPosition, setGpsPosition] = useState(null)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [markingOrder, setMarkingOrder] = useState(false)
   const { confirm, toast } = useFeedback()
@@ -447,6 +451,10 @@ function RestaurantMap({
     }
   }, [])
 
+  useEffect(() => {
+    syncUserLocationLayer(L, userLocationLayer.current, gpsPosition)
+  }, [gpsPosition])
+
   // =====================================================
   // 2. ĐỊNH VỊ VỊ TRÍ HIỆN TẠI
   // =====================================================
@@ -467,36 +475,13 @@ function RestaurantMap({
       const capturedAt = Date.now()
 
       setLocating(false)
-      setGpsPosition({
+      onGpsPositionChange?.({
         latitude: event.latlng.lat,
         longitude: event.latlng.lng,
         accuracy: Number(event.accuracy),
         capturedAt,
       })
       setNowMs(capturedAt)
-
-      if (userLocationLayer.current) {
-        userLocationLayer.current.clearLayers()
-
-        L.circle(event.latlng, {
-          radius: event.accuracy,
-          color: '#2389d5',
-          weight: 1,
-          fillColor: '#2389d5',
-          fillOpacity: 0.10,
-        }).addTo(userLocationLayer.current)
-
-        L.circleMarker(event.latlng, {
-          radius: 8,
-          color: '#ffffff',
-          weight: 3,
-          fillColor: '#1685d1',
-          fillOpacity: 1,
-          bubblingMouseEvents: false,
-        })
-          .bindPopup('Vị trí hiện tại của bạn')
-          .addTo(userLocationLayer.current)
-      }
 
       // Gửi tọa độ GPS về App để cập nhật thời tiết
       onUserLocationChange?.({
@@ -539,17 +524,13 @@ function RestaurantMap({
       return false
     }
 
-    if (Date.now() - gpsPosition.capturedAt > GPS_MAX_AGE_MS) {
+    if (isGpsPositionExpired(gpsPosition, Date.now())) {
       setNowMs(Date.now())
       toast.warning('Vị trí GPS đã quá 2 phút. Vui lòng nhấn "Vị trí của tôi" lại.')
       return false
     }
 
-    if (
-      !Number.isFinite(gpsPosition.accuracy) ||
-      gpsPosition.accuracy <= 0 ||
-      gpsPosition.accuracy > GPS_MAX_ACCURACY_M
-    ) {
+    if (!isGpsPositionAccurate(gpsPosition)) {
       toast.error('GPS chưa đủ chính xác (sai số > 1000m). Vui lòng định vị lại.')
       return false
     }
@@ -575,7 +556,7 @@ function RestaurantMap({
             longitude: gpsPosition.longitude,
             accuracy_m: gpsPosition.accuracy,
           })
-          setGpsPosition(null)
+          onGpsPositionChange?.(null)
           toast.success(
             'Đã ghi nhận vị trí nhận đơn. Nhấn "Vị trí của tôi" để lấy vị trí mới cho lượt tiếp theo.'
           )
@@ -678,13 +659,10 @@ function RestaurantMap({
   // =====================================================
 
   const isGpsExpired = Boolean(
-    gpsPosition && nowMs - gpsPosition.capturedAt > GPS_MAX_AGE_MS
+    isGpsPositionExpired(gpsPosition, nowMs)
   )
   const isGpsInaccurate = Boolean(
-    gpsPosition &&
-      (!Number.isFinite(gpsPosition.accuracy) ||
-        gpsPosition.accuracy <= 0 ||
-        gpsPosition.accuracy > GPS_MAX_ACCURACY_M)
+    gpsPosition && !isGpsPositionAccurate(gpsPosition)
   )
 
   useEffect(() => {
