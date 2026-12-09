@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createEdgeSwipeController } from './edgeSwipeBack.js'
+import {
+  createEdgeSwipeController,
+  hasNativeIOSBackGesture,
+} from './edgeSwipeBack.js'
 
 function createMockTarget() {
   const listeners = new Map()
@@ -171,7 +174,11 @@ test('ignores touches on Leaflet map, horizontal scroll lists, and form inputs',
   const excludedTargets = [
     makeElement({ closestMatches: ['.leaflet-container'] }),
     makeElement({ closestMatches: ['.suggestion-scroll'] }),
+    makeElement({ closestMatches: ['.dashboard-period-filter'] }),
+    makeElement({ closestMatches: ['.mileage-tabs'] }),
     makeElement({ closestMatches: ['.table-wrap'] }),
+    makeElement({ closestMatches: ['[data-no-edge-swipe]'] }),
+    makeElement({ closestMatches: ['[contenteditable="true"]'] }),
     makeElement({ tagName: 'INPUT' }),
     makeElement({ tagName: 'TEXTAREA' }),
     makeElement({ tagName: 'SELECT' }),
@@ -234,4 +241,61 @@ test('touchcancel resets gesture and destroy removes all listeners', () => {
   assert.equal(target.listenerCount('touchmove'), 0)
   assert.equal(target.listenerCount('touchend'), 0)
   assert.equal(target.listenerCount('touchcancel'), 0)
+})
+
+test('one completed gesture triggers one back even if touchend is repeated', () => {
+  const target = createMockTarget()
+  let nowMs = 1000
+  let backCalls = 0
+
+  const controller = createEdgeSwipeController({
+    target,
+    canGoBack: () => true,
+    onBack: () => { backCalls += 1 },
+    now: () => nowMs,
+  })
+
+  target.dispatch('touchstart', {
+    touches: [{ clientX: 10, clientY: 200 }],
+    target: makeElement(),
+  })
+  nowMs += 50
+  target.dispatch('touchend', {
+    changedTouches: [{ clientX: 100, clientY: 200 }],
+  })
+  target.dispatch('touchend', {
+    changedTouches: [{ clientX: 100, clientY: 200 }],
+  })
+
+  assert.equal(backCalls, 1)
+  controller.destroy()
+})
+
+test('uses native iOS browser back but keeps custom back in standalone PWA', () => {
+  assert.equal(
+    hasNativeIOSBackGesture({
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+    }),
+    true
+  )
+  assert.equal(
+    hasNativeIOSBackGesture({
+      platform: 'MacIntel',
+      maxTouchPoints: 5,
+    }),
+    true
+  )
+  assert.equal(
+    hasNativeIOSBackGesture({
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
+      standalone: true,
+    }),
+    false
+  )
+  assert.equal(
+    hasNativeIOSBackGesture({
+      userAgent: 'Mozilla/5.0 (Linux; Android 15)',
+    }),
+    false
+  )
 })

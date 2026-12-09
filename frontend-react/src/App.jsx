@@ -5,7 +5,10 @@ import { getDiscoverySuggestions } from './services/discoverySuggestionService'
 import RestaurantMap from './features/map/RestaurantMap'
 import { MileageHeader, useMileage } from './features/mileage/MileageProvider'
 import { mileageApi } from './features/mileage/mileageService'
-import { createEdgeSwipeController } from './features/navigation/edgeSwipeBack'
+import {
+  createEdgeSwipeController,
+  hasNativeIOSBackGesture,
+} from './features/navigation/edgeSwipeBack'
 import {
   hasActiveOverlay,
   triggerTopOverlayBack,
@@ -417,6 +420,19 @@ function App() {
   useOverlayBack(dashboardOpen, closeDashboard, 'dashboard')
 
   useEffect(() => {
+    const standalone =
+      window.navigator.standalone === true ||
+      window.matchMedia('(display-mode: standalone)').matches
+
+    if (hasNativeIOSBackGesture({
+      userAgent: window.navigator.userAgent,
+      platform: window.navigator.platform,
+      maxTouchPoints: window.navigator.maxTouchPoints,
+      standalone,
+    })) {
+      return undefined
+    }
+
     const controller = createEdgeSwipeController({
       target: window,
       canGoBack: hasActiveOverlay,

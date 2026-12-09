@@ -8,6 +8,19 @@ export const EDGE_SWIPE_CONFIG = {
   maxDurationMs: 800,
 }
 
+export function hasNativeIOSBackGesture({
+  userAgent = '',
+  platform = '',
+  maxTouchPoints = 0,
+  standalone = false,
+} = {}) {
+  const isIOS =
+    /iPad|iPhone|iPod/i.test(userAgent) ||
+    (platform === 'MacIntel' && maxTouchPoints > 1)
+
+  return isIOS && !standalone
+}
+
 const INTERACTIVE_TAGS = new Set([
   'INPUT',
   'TEXTAREA',
