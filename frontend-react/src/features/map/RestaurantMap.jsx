@@ -4,6 +4,7 @@ import L from 'leaflet'
 import { HeatLayer } from 'leaflet.heat'
 import 'leaflet/dist/leaflet.css'
 import { useFeedback } from '../../components/FeedbackContext'
+import { dbg, attachWindowDebug } from './mapDebug'
 import {
   HEATMAP_LAYER_OPTIONS,
   buildHeatmapPoints,
@@ -430,6 +431,12 @@ function RestaurantMap({
     }).setView(initialCenter, initialZoom)
 
     mapInstance.current = map
+    dbg('L.map()')
+    const detachWindowDebug = attachWindowDebug()
+    const originalInvalidate = map.invalidateSize.bind(map)
+    map.invalidateSize = (...args) => { dbg('invalidateSize'); return originalInvalidate(...args) }
+    map.on('resize', () => dbg('map.resize'))
+    map.on('viewreset zoomend', () => dbg('map.viewreset/zoom'))
 
     const persistViewport = () => {
       const center = map.getCenter()
@@ -465,6 +472,7 @@ function RestaurantMap({
         maxZoom: 20,
       }
     ).addTo(map)
+    tileLayerRef.current.on('tileloadstart', () => dbg('tileloadstart'))
 
     markersLayer.current = L.layerGroup().addTo(map)
     userLocationLayer.current = L.layerGroup().addTo(map)
@@ -583,6 +591,8 @@ function RestaurantMap({
         pendingMoveHandlerRef.current = null
       }
 
+      dbg('map.remove()')
+      detachWindowDebug()
       map.remove()
 
       mapInstance.current = null
