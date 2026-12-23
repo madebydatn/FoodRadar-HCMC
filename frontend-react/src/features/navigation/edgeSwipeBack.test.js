@@ -299,3 +299,30 @@ test('uses native iOS browser back but keeps custom back in standalone PWA', () 
     false
   )
 })
+
+test('prevents default on cancelable horizontal touchmove when edge swipe locks', () => {
+  const target = createMockTarget()
+  let nowMs = 1000
+  let prevented = 0
+
+  const controller = createEdgeSwipeController({
+    target,
+    canGoBack: () => true,
+    onBack: () => {},
+    now: () => nowMs,
+  })
+
+  target.dispatch('touchstart', {
+    touches: [{ clientX: 10, clientY: 200 }],
+    target: makeElement(),
+  })
+  nowMs += 30
+  target.dispatch('touchmove', {
+    touches: [{ clientX: 35, clientY: 202 }],
+    cancelable: true,
+    preventDefault: () => { prevented += 1 },
+  })
+
+  assert.equal(prevented, 1)
+  controller.destroy()
+})

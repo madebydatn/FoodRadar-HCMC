@@ -491,6 +491,11 @@ function RestaurantMap({
 
     let recoveryTimer = null
     let recoveryRaf = null
+    let wasHidden = false
+    const initialRect = mapRef.current.getBoundingClientRect()
+    let lastWidth = initialRect.width
+    let lastHeight = initialRect.height
+
     const recoverMapOnForeground = () => {
       if (document.hidden || !mapInstance.current || !mapRef.current) return
       if (recoveryRaf !== null) cancelAnimationFrame(recoveryRaf)
@@ -507,7 +512,20 @@ function RestaurantMap({
           const rect = container.getBoundingClientRect()
           if (rect.width <= 0 || rect.height <= 0) return
 
-          activeMap.invalidateSize({ pan: false })
+          const sizeChanged =
+            Math.abs(rect.width - lastWidth) > 1 ||
+            Math.abs(rect.height - lastHeight) > 1
+          const needsInvalidate = sizeChanged || wasHidden
+          wasHidden = false
+
+          if (sizeChanged) {
+            lastWidth = rect.width
+            lastHeight = rect.height
+          }
+
+          if (needsInvalidate) {
+            activeMap.invalidateSize({ pan: false })
+          }
 
           if (tileLayerRef.current && !activeMap.hasLayer(tileLayerRef.current)) {
             tileLayerRef.current.addTo(activeMap)
@@ -529,15 +547,21 @@ function RestaurantMap({
 
     const handleVisibilityOrPageHide = () => {
       if (document.hidden) {
+        wasHidden = true
         persistViewport()
       } else {
         recoverMapOnForeground()
       }
     }
 
+    const handlePageHide = () => {
+      wasHidden = true
+      persistViewport()
+    }
+
     document.addEventListener('visibilitychange', handleVisibilityOrPageHide)
     window.addEventListener('pageshow', recoverMapOnForeground)
-    window.addEventListener('pagehide', persistViewport)
+    window.addEventListener('pagehide', handlePageHide)
     window.addEventListener('focus', recoverMapOnForeground)
     window.addEventListener('online', recoverMapOnForeground)
 
@@ -550,7 +574,7 @@ function RestaurantMap({
       if (recoveryTimer !== null) window.clearTimeout(recoveryTimer)
       document.removeEventListener('visibilitychange', handleVisibilityOrPageHide)
       window.removeEventListener('pageshow', recoverMapOnForeground)
-      window.removeEventListener('pagehide', persistViewport)
+      window.removeEventListener('pagehide', handlePageHide)
       window.removeEventListener('focus', recoverMapOnForeground)
       window.removeEventListener('online', recoverMapOnForeground)
 

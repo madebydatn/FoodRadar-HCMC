@@ -486,6 +486,14 @@ Ngay 2026-12-02:
 - Local D1 schema duoc doc read-only va khop cac cot can dung; production schema chua duoc truy van read-only trong phien nay.
 - Local query plan cho Demand phai scan index covering hien co theo user; can danh gia lai tren production truoc khi release. Khong chay migration hay deploy.
 
+Ngay 2026-12-23 - Dieu tra ban do "reload" khi vuot canh trai dong Cau hinh xe (iOS PWA standalone):
+- Ket qua doc code: `RestaurantMap` KHONG bi unmount/remount khi dong MileagePanel. Effect khoi tao `L.map()` co deps `[]`, khong co `key` doi, `loading` chi doi mot lan; `map.remove()` chi chay o cleanup khi unmount that. MileagePanel render qua portal vao `document.body` nen dong no khong dong vao cay cua map.
+- Nguyen nhan kha nghi (CHUA xac nhan tren thiet bi that): (1) touchmove cua edge swipe tu trien khai la `passive: true` nen iOS van xu ly cu chi cuon/overscroll cung luc voi swipe; (2) sau khi dong overlay, cac su kien `focus`/`pageshow`/`visibilitychange` trong RestaurantMap luon goi `invalidateSize()` ke ca khi kich thuoc container khong doi.
+- Da sua (tu phien Antigravity, da review): `edgeSwipeBack.js` goi `preventDefault()` tren touchmove ngang da khoa huong va dang ky touchmove `{ passive: false }` (them test); `RestaurantMap.jsx` chi `invalidateSize({ pan: false })` khi container doi kich thuoc >1px hoac sau khi trang tung bi an (`wasHidden`), cac buoc phuc hoi layer van giu nguyen. Khong sua `overlayBackManager`, khong them timeout/reload/khoi tao lai map.
+- File: `frontend-react/src/features/navigation/edgeSwipeBack.js`, `edgeSwipeBack.test.js`, `frontend-react/src/features/map/RestaurantMap.jsx`.
+- Da kiem tra: `node --test src/features/navigation/` 20 test pass; ESLint tren RestaurantMap.jsx + navigation: khong loi; `npm run build` thanh cong.
+- CHUA kiem tra: iPhone PWA that (tile/marker/heatmap/vi tri/quan dang chon sau khi vuot), dem mount/unmount/`L.map()`/`map.remove()` bang log tam, 10 ca regression thu cong. Khong ghi PASS cho cac muc nay. Neu van nhay ban do tren iPhone, buoc tiep theo la them log tam dem mount/`L.map`/`remove` va `invalidateSize` de xac dinh nguon.
+
 ### Lint issues can xu ly
 1. `App.jsx`, `MileageProvider.jsx` va `main.jsx` con cac React ESLint rule violations.
 2. `sw.js` co hai bien catch khong duoc dung; `vite.config.js` chua khai bao global `process`.

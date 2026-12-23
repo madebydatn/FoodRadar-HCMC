@@ -213,6 +213,10 @@ export function createEdgeSwipeController({
       state.lockedHorizontal = true
     }
 
+    if (event.cancelable && typeof event.preventDefault === 'function') {
+      event.preventDefault()
+    }
+
     const progress = Math.min(1, Math.max(0, dx / config.minDistancePx))
     onProgress?.(progress)
   }
@@ -244,9 +248,10 @@ export function createEdgeSwipeController({
   }
 
   const listenerOptions = { passive: true }
+  const touchMoveOptions = { passive: false }
 
   target.addEventListener('touchstart', handleTouchStart, listenerOptions)
-  target.addEventListener('touchmove', handleTouchMove, listenerOptions)
+  target.addEventListener('touchmove', handleTouchMove, touchMoveOptions)
   target.addEventListener('touchend', handleTouchEnd, listenerOptions)
   target.addEventListener('touchcancel', handleTouchCancel, listenerOptions)
 
@@ -254,7 +259,7 @@ export function createEdgeSwipeController({
     destroy: () => {
       reset()
       target.removeEventListener('touchstart', handleTouchStart, listenerOptions)
-      target.removeEventListener('touchmove', handleTouchMove, listenerOptions)
+      target.removeEventListener('touchmove', handleTouchMove, touchMoveOptions)
       target.removeEventListener('touchend', handleTouchEnd, listenerOptions)
       target.removeEventListener('touchcancel', handleTouchCancel, listenerOptions)
     },
