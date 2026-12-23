@@ -2,8 +2,31 @@
 const stats = {}
 let panel = null
 
+const FLAG = 'foodradar_debug_map'
+
 export function isMapDebug() {
-  return typeof window !== 'undefined' && /[?&]debug=map\b/.test(window.location.search)
+  if (typeof window === 'undefined') return false
+  if (/[?&]debug=map\b/.test(window.location.search)) return true
+  try { return window.localStorage.getItem(FLAG) === '1' } catch { return false }
+}
+
+// Chạm 5 lần liên tiếp vào góc trên-trái màn hình (vùng 70x70px) để bật/tắt debug trong PWA.
+if (typeof window !== 'undefined') {
+  let taps = []
+  window.addEventListener('touchend', (e) => {
+    const t = e.changedTouches?.[0]
+    if (!t || t.clientX > 70 || t.clientY > 70) { taps = []; return }
+    const now = Date.now()
+    taps = taps.filter((x) => now - x < 2500).concat(now)
+    if (taps.length >= 5) {
+      taps = []
+      try {
+        if (window.localStorage.getItem(FLAG) === '1') window.localStorage.removeItem(FLAG)
+        else window.localStorage.setItem(FLAG, '1')
+      } catch { /* bỏ qua */ }
+      window.location.reload()
+    }
+  }, { passive: true })
 }
 
 function render() {
