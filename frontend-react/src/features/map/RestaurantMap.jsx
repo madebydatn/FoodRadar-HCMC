@@ -10,6 +10,10 @@ import {
   normalizeHeatMode,
 } from './heatmapUtils'
 import {
+  loadPersistedUiState,
+  savePersistedUiState,
+} from '../navigation/pwaLifecycle'
+import {
   GPS_MAX_AGE_MS,
   isGpsPositionAccurate,
   isGpsPositionExpired,
@@ -31,6 +35,22 @@ const formatTime = (time) => {
   const match = time.match(/^([01]\d|2[0-3]):([0-5]\d)/)
 
   return match ? `${match[1]}:${match[2]}` : ''
+}
+
+const STATUS_TEXT = {
+  open: { className: 'is-open', text: 'Đang mở' },
+  closed: { className: 'is-closed', text: 'Đã đóng' },
+  unknown: { className: 'is-unknown', text: 'Chưa rõ giờ' },
+}
+
+const updatePopupStatusBadge = (popup, operatingStatus) => {
+  const popupElement = popup?.getElement?.()
+  const badge = popupElement?.querySelector?.('.food-popup-status')
+  if (!badge) return false
+  const info = STATUS_TEXT[operatingStatus] || STATUS_TEXT.unknown
+  badge.className = `food-popup-status ${info.className}`
+  badge.textContent = info.text
+  return true
 }
 
 const STATUS_COLORS = {
@@ -326,9 +346,12 @@ function RestaurantMap({
   const markersById = useRef(new Map())
 
   const heatLayer = useRef(null)
+  const tileLayerRef = useRef(null)
   const userLocationLayer = useRef(null)
 
   const onSelectRestaurantRef = useRef(onSelectRestaurant)
+  const selectedIdRef = useRef('')
+  const gpsPositionRef = useRef(gpsPosition)
 
   // Xác định quán được chọn từ marker trên bản đồ
   const selectionSourceRef = useRef(null)
@@ -337,8 +360,13 @@ function RestaurantMap({
 
   const [selectionVersion, setSelectionVersion] = useState(0)
 
-  const [showHeatmap, setShowHeatmap] = useState(false)
-  const [heatMode, setHeatMode] = useState('density')
+  const [showHeatmap, setShowHeatmap] = useState(
+    () => Boolean(loadPersistedUiState().showHeatmap),
+  )
+  const [heatMode, setHeatMode] = useState(
+    () => normalizeHeatMode(loadPersistedUiState().heatMode || 'density'),
+  )
+  const showHeatmapRef = useRef(showHeatmap)
   const [locating, setLocating] = useState(false)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [markingOrder, setMarkingOrder] = useState(false)
@@ -369,6 +397,21 @@ function RestaurantMap({
     onSelectRestaurantRef.current = onSelectRestaurant
   }, [onSelectRestaurant])
 
+  useEffect(() => {
+    selectedIdRef.current = selectedRestaurant
+      ? String(selectedRestaurant.restaurant_id ?? selectedRestaurant.id ?? '')
+      : ''
+  }, [selectedRestaurant])
+
+  useEffect(() => {
+    gpsPositionRef.current = gpsPosition
+  }, [gpsPosition])
+
+  useEffect(() => {
+    showHeatmapRef.current = showHeatmap
+    savePersistedUiState({ showHeatmap, heatMode })
+  }, [showHeatmap, heatMode])
+
   // =====================================================
   // 1. KHỞI TẠO BẢN ĐỒ
   // =====================================================
@@ -376,11 +419,27 @@ function RestaurantMap({
   useEffect(() => {
     if (mapInstance.current || !mapRef.current) return
 
+    const savedState = loadPersistedUiState()
+    const savedCenter = savedState.mapCenter
+    const savedZoom = savedState.mapZoom
+    const initialCenter = savedCenter ? [savedCenter.lat, savedCenter.lng] : [10.7769, 106.7009]
+    const initialZoom = Number.isFinite(savedZoom) ? savedZoom : 12
+
     const map = L.map(mapRef.current, {
       zoomControl: false,
-    }).setView([10.7769, 106.7009], 12)
+    }).setView(initialCenter, initialZoom)
 
     mapInstance.current = map
+
+    const persistViewport = () => {
+      const center = map.getCenter()
+      savePersistedUiState({
+        mapCenter: { lat: Number(center.lat.toFixed(6)), lng: Number(center.lng.toFixed(6)) },
+        mapZoom: map.getZoom(),
+      })
+    }
+
+    map.on('moveend', persistViewport)
 
     // Click nền bản đồ để bỏ chọn quán
     map.on('click', () => {
@@ -399,7 +458,7 @@ function RestaurantMap({
       position: 'bottomleft',
     }).addTo(map)
 
-    L.tileLayer(
+    tileLayerRef.current = L.tileLayer(
       `https://maps.geoapify.com/v1/tile/osm-bright/{z}/{x}/{y}.png?apiKey=${GEOAPIFY_API_KEY}`,
       {
         attribution: '© OpenStreetMap © Geoapify',
@@ -430,11 +489,71 @@ function RestaurantMap({
       }
     })
 
+    let recoveryTimer = null
+    let recoveryRaf = null
+    const recoverMapOnForeground = () => {
+      if (document.hidden || !mapInstance.current || !mapRef.current) return
+      if (recoveryRaf !== null) cancelAnimationFrame(recoveryRaf)
+      if (recoveryTimer !== null) window.clearTimeout(recoveryTimer)
+
+      recoveryRaf = requestAnimationFrame(() => {
+        recoveryRaf = null
+        recoveryTimer = window.setTimeout(() => {
+          recoveryTimer = null
+          const activeMap = mapInstance.current
+          const container = mapRef.current
+          if (!activeMap || !container || document.hidden) return
+
+          const rect = container.getBoundingClientRect()
+          if (rect.width <= 0 || rect.height <= 0) return
+
+          activeMap.invalidateSize({ pan: false })
+
+          if (tileLayerRef.current && !activeMap.hasLayer(tileLayerRef.current)) {
+            tileLayerRef.current.addTo(activeMap)
+          }
+          if (!showHeatmapRef.current) {
+            if (markersLayer.current && !activeMap.hasLayer(markersLayer.current)) {
+              markersLayer.current.addTo(activeMap)
+            }
+          } else if (heatLayer.current && !activeMap.hasLayer(heatLayer.current)) {
+            heatLayer.current.addTo(activeMap)
+          }
+          if (userLocationLayer.current && !activeMap.hasLayer(userLocationLayer.current)) {
+            userLocationLayer.current.addTo(activeMap)
+            syncUserLocationLayer(L, userLocationLayer.current, gpsPositionRef.current)
+          }
+        }, 80)
+      })
+    }
+
+    const handleVisibilityOrPageHide = () => {
+      if (document.hidden) {
+        persistViewport()
+      } else {
+        recoverMapOnForeground()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityOrPageHide)
+    window.addEventListener('pageshow', recoverMapOnForeground)
+    window.addEventListener('pagehide', persistViewport)
+    window.addEventListener('focus', recoverMapOnForeground)
+    window.addEventListener('online', recoverMapOnForeground)
+
     requestAnimationFrame(() => {
       map.invalidateSize()
     })
 
     return () => {
+      if (recoveryRaf !== null) cancelAnimationFrame(recoveryRaf)
+      if (recoveryTimer !== null) window.clearTimeout(recoveryTimer)
+      document.removeEventListener('visibilitychange', handleVisibilityOrPageHide)
+      window.removeEventListener('pageshow', recoverMapOnForeground)
+      window.removeEventListener('pagehide', persistViewport)
+      window.removeEventListener('focus', recoverMapOnForeground)
+      window.removeEventListener('online', recoverMapOnForeground)
+
       if (pendingMoveHandlerRef.current) {
         map.off('moveend', pendingMoveHandlerRef.current)
         pendingMoveHandlerRef.current = null
@@ -443,6 +562,7 @@ function RestaurantMap({
       map.remove()
 
       mapInstance.current = null
+      tileLayerRef.current = null
       markersLayer.current = null
       heatLayer.current = null
       userLocationLayer.current = null
@@ -568,7 +688,7 @@ function RestaurantMap({
   }
 
   // =====================================================
-  // 3. TẠO VÀ CẬP NHẬT MARKER
+  // 3. TẠO VÀ CẬP NHẬT MARKER (INCREMENTAL, KHÔNG XÓA/DỰNG LẠI TOÀN BỘ)
   // =====================================================
 
   useEffect(() => {
@@ -576,17 +696,11 @@ function RestaurantMap({
 
     if (!map || !markersLayer.current) return
 
-    markersLayer.current.clearLayers()
-    markersById.current.clear()
+    const nextById = new Map()
 
     restaurants.forEach((restaurant, index) => {
-      const lat = Number(
-        restaurant.latitude ?? restaurant.lat
-      )
-
-      const lng = Number(
-        restaurant.longitude ?? restaurant.lng
-      )
+      const lat = Number(restaurant.latitude ?? restaurant.lat)
+      const lng = Number(restaurant.longitude ?? restaurant.lng)
 
       if (
         !Number.isFinite(lat) ||
@@ -598,13 +712,49 @@ function RestaurantMap({
       }
 
       const id = getId(restaurant, index)
+      const operatingStatus = restaurant.operatingStatus || 'unknown'
+      nextById.set(id, { restaurant, lat, lng, operatingStatus })
+    })
 
-      const operatingStatus =
-        restaurant.operatingStatus || 'unknown'
+    // Xóa marker không còn trong danh sách lọc
+    for (const [id, existingMarker] of markersById.current.entries()) {
+      if (!nextById.has(id)) {
+        markersLayer.current.removeLayer(existingMarker)
+        markersById.current.delete(id)
+      }
+    }
 
-      const markerColor =
-        STATUS_COLORS[operatingStatus] ||
-        STATUS_COLORS.unknown
+    // Cập nhật marker hiện có hoặc chỉ tạo mới khi chưa tồn tại
+    for (const [id, entry] of nextById.entries()) {
+      const { restaurant, lat, lng, operatingStatus } = entry
+      const markerColor = STATUS_COLORS[operatingStatus] || STATUS_COLORS.unknown
+      const existingMarker = markersById.current.get(id)
+
+      if (existingMarker) {
+        existingMarker.options.restaurantData = restaurant
+
+        const prevLatLng = existingMarker.getLatLng()
+        if (prevLatLng.lat !== lat || prevLatLng.lng !== lng) {
+          existingMarker.setLatLng([lat, lng])
+        }
+
+        if (existingMarker.options.operatingStatus !== operatingStatus) {
+          existingMarker.options.operatingStatus = operatingStatus
+
+          if (id !== selectedIdRef.current) {
+            existingMarker.setStyle({
+              color: markerColor.color,
+              fillColor: markerColor.fillColor,
+            })
+          }
+
+          const popup = existingMarker.options.restaurantPopup
+          if (popup && !updatePopupStatusBadge(popup, operatingStatus)) {
+            popup.setContent(createRestaurantPopup(restaurant, operatingStatus))
+          }
+        }
+        continue
+      }
 
       const marker = L.circleMarker(
         [lat, lng],
@@ -620,6 +770,7 @@ function RestaurantMap({
 
       marker.options.restaurantId = id
       marker.options.operatingStatus = operatingStatus
+      marker.options.restaurantData = restaurant
 
       const popupContent = createRestaurantPopup(
         restaurant,
@@ -643,7 +794,7 @@ function RestaurantMap({
       marker.on('click', () => {
         selectionSourceRef.current = 'map'
 
-        onSelectRestaurantRef.current?.(restaurant)
+        onSelectRestaurantRef.current?.(marker.options.restaurantData)
 
         setSelectionVersion((version) => version + 1)
       })
@@ -651,7 +802,7 @@ function RestaurantMap({
       marker.addTo(markersLayer.current)
 
       markersById.current.set(id, marker)
-    })
+    }
   }, [restaurants])
 
   // =====================================================
@@ -889,7 +1040,7 @@ function RestaurantMap({
 
       map.stop()
     }
-  }, [selectedRestaurant, restaurants, selectionVersion])
+  }, [selectedRestaurant, selectionVersion])
 
   // =====================================================
   // 6. GIAO DIỆN

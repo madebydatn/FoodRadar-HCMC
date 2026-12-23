@@ -277,6 +277,22 @@ Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. 
 
 ## 9. Trang thai kiem tra hien tai
 
+Ngay 2026-12-23 (toi uu vong doi iOS PWA, tach dong ho va cap nhat marker incremental):
+- Nguyen nhan da xac minh:
+  - `App.jsx` chay `setInterval(..., 1000)` cap nhat `currentTime` moi giay, khien toan bo `<App />` (gom danh sach ~4.283 quan va `<RestaurantMap>`) re-render moi giay.
+  - `RestaurantMap.jsx` chay `markersLayer.current.clearLayers()` va tao lai toan bo ~4.283 marker + popup + listener moi khi `restaurants` doi identity (moi 60s khi `statusTime` cap nhat); effect chon quan cung phu thuoc `[restaurants]` nen bi `map.closePopup()` va `map.stop()` moi phut.
+  - Chua co co che tam dung timer khi xuong nen, phuc hoi kich thuoc/layer Leaflet khi quay lai foreground, hay luu/khoi phuc trang thai giao dien khi iOS WebKit giai phong tien trinh.
+- Thay doi da thuc hien:
+  - Them `frontend-react/src/features/navigation/pwaLifecycle.js` & `pwaLifecycle.test.js`: `getMsUntilNextMinute` can chinh dung moc dau phut, `formatVietnamClockHHmm` (`HH:mm`), `shouldRefreshStatus`, va `loadPersistedUiState`/`savePersistedUiState` (luu `search`, `status`, `selectedRestaurantId`, `mapCenter`, `mapZoom`, `showHeatmap`, `heatMode` vao `localStorage`, khong luu du lieu nhay cam).
+  - Them `frontend-react/src/components/HeaderClock.jsx` (`memo`): quan ly dong ho `HH:mm` doc lap bang `setTimeout` den dau phut tiep theo, tam dung khi `document.hidden`, dong bo ngay khi quay lai foreground (`visibilitychange`, `pageshow`, `focus`, `online`) va chi `setNow` khi doi phut.
+  - Cap nhat `frontend-react/src/App.jsx`: dung `<HeaderClock />` (loai bo re-render moi giay cua `App`), tam dung timer `statusTime` khi an va dong bo lai theo thoi gian thuc khi quay lai foreground, luu/khoi phuc `search`, `status`, `selectedRestaurantId`.
+  - Cap nhat `frontend-react/src/features/map/RestaurantMap.jsx`: cap nhat marker incremental trong `markersById` (chi tao/xoa marker khi ID thay doi, chi doi style/badge khi `operatingStatus` doi, giu nguyen highlight quan dang chon), bo `restaurants` khoi dependency cua effect chon quan, luu/khoi phuc `mapCenter`/`mapZoom`/`showHeatmap`/`heatMode`, va them `recoverMapOnForeground` goi `map.invalidateSize({ pan: false })` + kiem tra gan lai tile/markers/heatmap/GPS layer neu bi tach khi quay lai foreground (khong reload trang).
+- Ket qua kiem thu va build:
+  - `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **54 pass, 0 fail** (gom 4 test moi trong `pwaLifecycle.test.js`).
+  - `npm.cmd exec -- eslint src/components/HeaderClock.jsx src/features/map/RestaurantMap.jsx src/features/navigation/pwaLifecycle.js src/features/navigation/pwaLifecycle.test.js`: **0 errors, 0 warnings**.
+  - `npm.cmd run build`: **pass** (`✓ built in 875ms`, 648 modules transformed).
+- Chua kiem chung tren iPhone that: chua thu nghiem PWA Standalone tren thiet bi iOS vat ly (chuyen qua lai ShopeeFood Driver / TikTok, nen lau, mat mang khi o nen, hoac iOS WebKit kill tien trinh) nen khong tuyen bo da khac phuc hoan toan loi man hinh den iOS.
+
 Ngay 2026-12-23 (doi Thu nhap/gio thanh Thuc nhan/gio va cai thien nhan bieu do):
 - Cong thuc moi cua **Thực nhận/giờ**: `SUM(income_after_fuel) / SUM(valid_shift_hours)` (trong do `income_after_fuel = getIncome(row) - Number(row.fuel_cost)`), dung chung quy tac `income_after_fuel` hien co, khong tinh trung binh cong tung ca va giu nguyen gia tri am neu thuc nhan am.
 - Quy tac du lieu hop le & coverage: chi tinh ca `completed` co du thu nhap hop le, chi phi nhien lieu (`fuel_cost` khong null/undefined), va `started_at`/`ended_at` hop le voi `ended_at > started_at`. Ca thieu xang, thieu timestamp, thoi luong `<= 0` hoac `active` bi loai khoi phep tinh va phan anh dung trong `coverage`; ngay khong co ca giu la `0` (khac voi ngay co ca nhung thieu du lieu la `null` / `incomplete`).

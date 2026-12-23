@@ -1,5 +1,11 @@
 
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import HeaderClock from './components/HeaderClock'
+import {
+  loadPersistedUiState,
+  savePersistedUiState,
+  shouldRefreshStatus,
+} from './features/navigation/pwaLifecycle'
 import { getRestaurants } from './services/restaurantService'
 import { getDiscoverySuggestions } from './services/discoverySuggestionService'
 import RestaurantMap from './features/map/RestaurantMap'
@@ -341,7 +347,7 @@ function App() {
   const [restaurants, setRestaurants] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => loadPersistedUiState().search ?? '')
   
   const [suggestions, setSuggestions] = useState([])
   const [suggestionsLoading, setSuggestionsLoading] = useState(false)
@@ -357,13 +363,12 @@ function App() {
     moved: false,
   })
   
-  const [status, setStatus] = useState('open')
+  const [status, setStatus] = useState(() => loadPersistedUiState().status ?? 'open')
   const [dashboardOpen, setDashboardOpen] = useState(false)
   const [selectedRestaurant, setSelectedRestaurant] = useState(null)
   const [gpsPosition, setGpsPosition] = useState(null)
   const [edgeSwipeProgress, setEdgeSwipeProgress] = useState(0)
-  const [currentTime, setCurrentTime] = useState(new Date())
-  const [statusTime, setStatusTime] = useState(new Date())
+  const [statusTime, setStatusTime] = useState(() => new Date())
   const [weatherLocation, setWeatherLocation] = useState(DEFAULT_WEATHER_LOCATION)
   const [weather, setWeather] = useState(null)
   const [weatherError, setWeatherError] = useState('')
@@ -541,38 +546,96 @@ function App() {
     }
   }
 
-  // Đồng hồ cập nhật mỗi giây
+  const lastStatusUpdateMsRef = useRef(Date.now())
+  const restoredSelectionRef = useRef(false)
+
+  // Trạng thái hoạt động chỉ tính lại mỗi 60 giây khi app đang hiển thị,
+  // tạm dừng khi xuống nền và đồng bộ lại ngay khi quay lại foreground.
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date())
-    }, 1000)
-  
-    return () => clearInterval(timer)
-  }, [])
-  
-  // Trạng thái hoạt động chỉ tính lại mỗi phút
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setStatusTime(new Date())
-    }, 60000)
-  
-    return () => clearInterval(timer)
+    let timer = null
+
+    const clearStatusTimer = () => {
+      if (timer !== null) {
+        window.clearTimeout(timer)
+        timer = null
+      }
+    }
+
+    const syncStatusIfDue = () => {
+      const nowMs = Date.now()
+      if (shouldRefreshStatus(lastStatusUpdateMsRef.current, nowMs, 60_000)) {
+        lastStatusUpdateMsRef.current = nowMs
+        setStatusTime(new Date(nowMs))
+      }
+    }
+
+    const scheduleStatusTimer = () => {
+      clearStatusTimer()
+      if (document.hidden) return
+      const elapsed = Math.max(0, Date.now() - lastStatusUpdateMsRef.current)
+      const delay = Math.max(1000, 60_000 - elapsed)
+      timer = window.setTimeout(() => {
+        timer = null
+        syncStatusIfDue()
+        scheduleStatusTimer()
+      }, delay)
+    }
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        clearStatusTimer()
+      } else {
+        syncStatusIfDue()
+        scheduleStatusTimer()
+      }
+    }
+
+    const handleForeground = () => {
+      if (!document.hidden) {
+        syncStatusIfDue()
+        scheduleStatusTimer()
+      }
+    }
+
+    scheduleStatusTimer()
+    document.addEventListener('visibilitychange', handleVisibility)
+    window.addEventListener('pageshow', handleForeground)
+    window.addEventListener('focus', handleForeground)
+    window.addEventListener('online', handleForeground)
+
+    return () => {
+      clearStatusTimer()
+      document.removeEventListener('visibilitychange', handleVisibility)
+      window.removeEventListener('pageshow', handleForeground)
+      window.removeEventListener('focus', handleForeground)
+      window.removeEventListener('online', handleForeground)
+    }
   }, [])
 
-  const clockText = currentTime.toLocaleTimeString('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hour12: false
-  })
-  
-  const dateText = currentTime.toLocaleDateString('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
+  useEffect(() => {
+    savePersistedUiState({ search, status })
+  }, [search, status])
+
+  useEffect(() => {
+    if (!restoredSelectionRef.current) return
+    const id = selectedRestaurant
+      ? String(selectedRestaurant.restaurant_id ?? selectedRestaurant.id ?? '')
+      : ''
+    savePersistedUiState({ selectedRestaurantId: id })
+  }, [selectedRestaurant])
+
+  useEffect(() => {
+    if (restoredSelectionRef.current || restaurants.length === 0) return
+    restoredSelectionRef.current = true
+    const savedId = loadPersistedUiState().selectedRestaurantId
+    if (!savedId) return
+    const match = restaurants.find(
+      (item) => String(item.restaurant_id ?? item.id ?? '') === savedId,
+    )
+    if (match) {
+      setSelectedRestaurant(match)
+    }
+  }, [restaurants])
   
   // ========================================
   // THỜI TIẾT
@@ -818,13 +881,7 @@ function App() {
             </div>
           </div>
         
-          <div className="header-clock">
-            <span className="clock-icon">🕒</span>
-            <div className="clock-info">
-              <strong className="clock-time">{clockText}</strong>
-              <span className="clock-date">{dateText}</span>
-            </div>
-          </div>
+          <HeaderClock />
         
           <button
             type="button"
