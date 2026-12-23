@@ -18,6 +18,8 @@ function shift({
   fuel_cost = 0,
   distance_km = 10,
   fuel_consumed = 1,
+  started_at = null,
+  ended_at = null,
   local_date = '2026-12-03',
 } = {}) {
   return {
@@ -29,6 +31,8 @@ function shift({
     fuel_cost,
     distance_km,
     fuel_consumed,
+    started_at,
+    ended_at,
     local_date,
   }
 }
@@ -551,4 +555,151 @@ test('SQLite-backed multi-shift summary preserves order totals and incomplete fu
     coverage_percent: 66.67,
   })
   assert.equal(summary.period_summary.income_after_fuel, null)
+})
+
+test('income_per_hour uses total income divided by total working hours rather than averaging shift rates', () => {
+  const rows = [
+    shift({
+      order_count: 1,
+      fare: 100000,
+      started_at: '2026-12-03T01:00:00.000Z',
+      ended_at: '2026-12-03T02:00:00.000Z',
+      local_date: '2026-12-03',
+    }),
+    shift({
+      order_count: 1,
+      fare: 300000,
+      started_at: '2026-12-03T03:00:00.000Z',
+      ended_at: '2026-12-03T07:00:00.000Z',
+      local_date: '2026-12-03',
+    }),
+  ]
+
+  // Shift 1: 100k / 1h = 100k/h; Shift 2: 300k / 4h = 75k/h.
+  // Mean of shift rates would be 87,500; true total/total = 400k / 5h = 80,000.
+  const efficiency = buildEfficiency(rows)
+  assert.equal(efficiency.income_per_hour.value, 80000)
+  assert.equal(efficiency.income_per_hour.total_income, 400000)
+  assert.equal(efficiency.income_per_hour.total_hours, 5)
+  assert.equal(efficiency.income_per_hour.unit, 'VND/giờ')
+  assert.deepEqual(efficiency.income_per_hour.coverage, {
+    valid_shifts: 2,
+    eligible_shifts: 2,
+    missing_shifts: 0,
+    coverage_percent: 100,
+  })
+})
+
+test('income_per_hour excludes shifts with missing timestamps, zero/invalid duration, or active status', () => {
+  const rows = [
+    shift({
+      order_count: 1,
+      fare: 180000,
+      started_at: '2026-12-03T01:00:00.000Z',
+      ended_at: '2026-12-03T03:00:00.000Z',
+    }),
+    shift({
+      order_count: 1,
+      fare: 50000,
+      started_at: null,
+      ended_at: '2026-12-03T04:00:00.000Z',
+    }),
+    shift({
+      order_count: 1,
+      fare: 50000,
+      started_at: '2026-12-03T04:00:00.000Z',
+      ended_at: '2026-12-03T04:00:00.000Z',
+    }),
+    shift({
+      order_count: 1,
+      fare: 50000,
+      started_at: '2026-12-03T05:00:00.000Z',
+      ended_at: '2026-12-03T04:00:00.000Z',
+    }),
+    shift({
+      status: 'active',
+      order_count: 1,
+      fare: 50000,
+      started_at: '2026-12-03T06:00:00.000Z',
+      ended_at: '2026-12-03T07:00:00.000Z',
+    }),
+  ]
+
+  const efficiency = buildEfficiency(rows)
+  assert.equal(efficiency.income_per_hour.value, 90000)
+  assert.equal(efficiency.income_per_hour.total_income, 180000)
+  assert.equal(efficiency.income_per_hour.total_hours, 2)
+  assert.deepEqual(efficiency.income_per_hour.coverage, {
+    valid_shifts: 1,
+    eligible_shifts: 5,
+    missing_shifts: 4,
+    coverage_percent: 20,
+  })
+})
+
+test('summarizeDaily computes daily income_per_hour independently and keeps empty days distinct from missing data', () => {
+  const rows = [
+    shift({
+      order_count: 1,
+      fare: 120000,
+      started_at: '2026-12-01T01:00:00.000Z',
+      ended_at: '2026-12-01T02:30:00.000Z',
+      local_date: '2026-12-01',
+    }),
+    shift({
+      order_count: 1,
+      fare: 60000,
+      started_at: '2026-12-01T04:00:00.000Z',
+      ended_at: '2026-12-01T05:30:00.000Z',
+      local_date: '2026-12-01',
+    }),
+    shift({
+      order_count: 1,
+      fare: 50000,
+      started_at: '2026-12-02T01:00:00.000Z',
+      ended_at: null,
+      local_date: '2026-12-02',
+    }),
+  ]
+
+  const daily = summarizeDaily(rows, ['2026-12-01', '2026-12-02', '2026-12-03'])
+
+  assert.equal(daily[0].income_per_hour, 60000)
+  assert.equal(daily[0].income_per_hour_total_income, 180000)
+  assert.equal(daily[0].income_per_hour_total_hours, 3)
+  assert.equal(daily[0].income_per_hour_coverage.valid_shifts, 2)
+  assert.equal(daily[0].income_per_hour_coverage.eligible_shifts, 2)
+
+  assert.equal(daily[1].income_per_hour, null)
+  assert.equal(daily[1].income_per_hour_coverage.valid_shifts, 0)
+  assert.equal(daily[1].income_per_hour_coverage.eligible_shifts, 1)
+
+  assert.equal(daily[2].income_per_hour, null)
+  assert.equal(daily[2].completed_shifts, 0)
+  assert.equal(daily[2].income_per_hour_coverage.eligible_shifts, 0)
+})
+
+test('SQLite-backed handleDashboardSummary returns income_per_hour across period filters in Vietnam time', async () => {
+  for (const period of ['today', '7d', '30d', 'month']) {
+    const { db, env } = createSqliteDashboardEnv()
+    const ranges = getDashboardRanges(period)
+    const startMs = Date.parse(ranges.current.startUtc) + 60_000
+    const endMs = startMs + 2 * 3_600_000
+
+    insertShift(db, {
+      id: `shift-${period}`,
+      startedAt: new Date(startMs).toISOString(),
+      endedAt: new Date(endMs).toISOString(),
+    })
+    insertOrder(db, { id: `order-${period}`, shiftId: `shift-${period}`, fare: 150000, bonus: 10000 })
+
+    const response = await handleDashboardSummary(env, { id: 'driver' }, period)
+    const body = await response.json()
+
+    assert.equal(body.success, true)
+    assert.equal(body.efficiency.income_per_hour.value, 80000)
+    assert.equal(body.efficiency.income_per_hour.total_income, 160000)
+    assert.equal(body.efficiency.income_per_hour.total_hours, 2)
+    assert.equal(body.daily.length, ranges.daily.length)
+  }
 })

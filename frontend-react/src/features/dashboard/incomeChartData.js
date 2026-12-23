@@ -80,3 +80,34 @@ export function prepareIncomeChartData(daily, period) {
     ? aggregateDailyByWeek(dailyWithCoverage)
     : dailyWithCoverage
 }
+
+export function prepareDailyHourlyIncomeData(daily = []) {
+  return daily.map((day) => {
+    const metric = day.income_per_hour
+    const coverage = day.income_per_hour_coverage
+    const eligibleShifts = coverage?.eligible_shifts ?? day.completed_shifts ?? 0
+    const hasCompleteCoverage = Number.isSafeInteger(coverage?.valid_shifts) &&
+      Number.isSafeInteger(coverage?.eligible_shifts) &&
+      coverage.valid_shifts === coverage.eligible_shifts
+    const incomplete = eligibleShifts > 0 &&
+      (metric === null || metric === undefined || !hasCompleteCoverage)
+
+    if (eligibleShifts === 0) {
+      return {
+        ...day,
+        income_per_hour: 0,
+        income_per_hour_total_income: 0,
+        income_per_hour_total_hours: 0,
+        income_per_hour_incomplete: false,
+      }
+    }
+
+    return {
+      ...day,
+      income_per_hour: incomplete ? null : metric,
+      income_per_hour_total_income: incomplete ? null : day.income_per_hour_total_income,
+      income_per_hour_total_hours: incomplete ? null : day.income_per_hour_total_hours,
+      income_per_hour_incomplete: incomplete,
+    }
+  })
+}

@@ -59,6 +59,20 @@ function getIncome(row) {
   return Number(row.fare || 0) + Number(row.bonus || 0) + Number(row.tip || 0)
 }
 
+function getShiftHours(row) {
+  if (row.status !== 'completed') return null
+  if (typeof row.started_at !== 'string' || typeof row.ended_at !== 'string') return null
+  if (!row.started_at.trim() || !row.ended_at.trim()) return null
+
+  const startMs = Date.parse(row.started_at)
+  const endMs = Date.parse(row.ended_at)
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+    return null
+  }
+
+  return (endMs - startMs) / 3_600_000
+}
+
 function getCoverage(eligibleShifts, validShifts) {
   return {
     valid_shifts: validShifts,
@@ -187,8 +201,29 @@ export function buildEfficiency(rows) {
     withRecordedIncome(row) && hasFuelCost(row) && hasPositiveDistance(row)
   const distanceAndLiters = (row) =>
     hasPositiveDistance(row) && hasPositiveFuelConsumed(row)
+  const incomeAndHours = (row) =>
+    withRecordedIncome(row) && getShiftHours(row) !== null
+
+  const validHourRows = rows.filter(incomeAndHours)
+  const hourlyTotalIncome = validHourRows.length > 0
+    ? sum(validHourRows.map(getIncome))
+    : null
+  const hourlyTotalHours = validHourRows.length > 0
+    ? round(sum(validHourRows.map(getShiftHours)), 2)
+    : null
 
   return {
+    income_per_hour: {
+      ...metric(
+        rows,
+        'VND/giờ',
+        incomeAndHours,
+        getIncome,
+        getShiftHours,
+      ),
+      total_income: hourlyTotalIncome,
+      total_hours: hourlyTotalHours,
+    },
     income_per_km: metric(
       rows,
       'VND/km',
@@ -296,7 +331,9 @@ export function summarizeDaily(rows, dates) {
   return dates.map((date) => {
     const shifts = byDate.get(date) || []
     const totals = aggregateRows(shifts)
-    const dailyAfterFuelPerKm = buildEfficiency(shifts).after_fuel_per_km
+    const dailyEfficiency = buildEfficiency(shifts)
+    const dailyAfterFuelPerKm = dailyEfficiency.after_fuel_per_km
+    const dailyIncomePerHour = dailyEfficiency.income_per_hour
     const dailyIncomeAfterFuel = shifts.length === 0
       ? 0
       : totals.income_after_fuel
@@ -314,6 +351,10 @@ export function summarizeDaily(rows, dates) {
       distance_km: totals.distance_km,
       income_after_fuel_per_km: dailyAfterFuelPerKm.value,
       income_after_fuel_per_km_coverage: dailyAfterFuelPerKm.coverage,
+      income_per_hour: dailyIncomePerHour.value,
+      income_per_hour_total_income: dailyIncomePerHour.total_income,
+      income_per_hour_total_hours: dailyIncomePerHour.total_hours,
+      income_per_hour_coverage: dailyIncomePerHour.coverage,
       completed_shifts: totals.completed_shifts,
       order_count: totals.total_orders,
       data_quality: {

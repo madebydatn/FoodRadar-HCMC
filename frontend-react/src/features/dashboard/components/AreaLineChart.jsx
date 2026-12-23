@@ -24,11 +24,20 @@ import {
   getYAxisWidth,
 } from '../chartFormatters'
 
-function ChartTooltip({ active, payload, label, unit, xKey, formatTooltipLabel }) {
+function ChartTooltip({
+  active,
+  payload,
+  label,
+  unit,
+  xKey,
+  formatTooltipLabel,
+  getTooltipExtras,
+}) {
   if (!active || !payload?.length) return null
   const title = formatTooltipLabel
     ? formatTooltipLabel(label, payload)
     : formatDefaultTooltipTitle(label, xKey, payload)
+  const extras = getTooltipExtras ? getTooltipExtras(payload[0]?.payload) : []
 
   return (
     <div className="dashboard-chart-tooltip">
@@ -51,6 +60,14 @@ function ChartTooltip({ active, payload, label, unit, xKey, formatTooltipLabel }
           </div>
         )
       })}
+      {extras.map((extra) => (
+        <div key={extra.label} className="dashboard-chart-tooltip-row">
+          <span className="dashboard-chart-tooltip-name">{extra.label}</span>
+          <span className={`dashboard-chart-tooltip-value${extra.isIncomplete ? ' is-incomplete' : ''}`}>
+            {extra.value}
+          </span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -64,6 +81,7 @@ export default function AreaLineChart({
   isWeekly = false,
   formatX,
   formatTooltipLabel,
+  getTooltipExtras,
 }) {
   const [visible, setVisible] = useState(() =>
     Object.fromEntries(series.map((item) => [item.key, true]))
@@ -194,6 +212,7 @@ export default function AreaLineChart({
                   unit={unit}
                   xKey={xKey}
                   formatTooltipLabel={formatTooltipLabel}
+                  getTooltipExtras={getTooltipExtras}
                 />
               }
             />

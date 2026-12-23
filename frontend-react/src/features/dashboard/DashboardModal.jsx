@@ -5,7 +5,7 @@ import { mileageApi } from '../mileage/mileageService'
 import AreaLineChart from './components/AreaLineChart'
 import DemandMatrix from './components/DemandMatrix'
 import SectionState from './components/SectionState'
-import { prepareIncomeChartData } from './incomeChartData'
+import { prepareDailyHourlyIncomeData, prepareIncomeChartData } from './incomeChartData'
 import {
   formatComparisonPercent as formatComparisonPercentLabel,
   formatComparisonPeriods,
@@ -566,6 +566,13 @@ export default function DashboardModal({ onClose }) {
                         showCoverage={showCoverageDetails}
                       />
                       <MetricCard
+                        label="Thu nhập trung bình/giờ"
+                        value={formatCurrency(data.efficiency?.income_per_hour?.value, '')}
+                        unit="VND/giờ"
+                        coverage={data.efficiency?.income_per_hour?.coverage}
+                        showCoverage={showCoverageDetails}
+                      />
+                      <MetricCard
                         label="Tiêu hao"
                         value={formatNumber(data.efficiency?.fuel_economy?.value, 2)}
                         unit="km/lít"
@@ -580,35 +587,77 @@ export default function DashboardModal({ onClose }) {
                         showCoverage={showCoverageDetails}
                       />
                     </div>
-                    <AreaLineChart
-                      data={(data.daily || []).map((day) => {
-                        const metric = day.income_after_fuel_per_km
-                        const coverage = day.income_after_fuel_per_km_coverage
-                        const eligibleShifts = coverage?.eligible_shifts ?? day.completed_shifts ?? 0
-                        const hasCompleteCoverage = Number.isSafeInteger(coverage?.valid_shifts) &&
-                          Number.isSafeInteger(coverage?.eligible_shifts) &&
-                          coverage.valid_shifts === coverage.eligible_shifts
-                        const incomplete = eligibleShifts > 0 &&
-                          (metric === null || metric === undefined || !hasCompleteCoverage)
+                    <div className="dashboard-chart-grid">
+                      <div className="dashboard-subsection">
+                        <h3>Thực nhận/km</h3>
+                        <AreaLineChart
+                          data={(data.daily || []).map((day) => {
+                            const metric = day.income_after_fuel_per_km
+                            const coverage = day.income_after_fuel_per_km_coverage
+                            const eligibleShifts = coverage?.eligible_shifts ?? day.completed_shifts ?? 0
+                            const hasCompleteCoverage = Number.isSafeInteger(coverage?.valid_shifts) &&
+                              Number.isSafeInteger(coverage?.eligible_shifts) &&
+                              coverage.valid_shifts === coverage.eligible_shifts
+                            const incomplete = eligibleShifts > 0 &&
+                              (metric === null || metric === undefined || !hasCompleteCoverage)
 
-                        return {
-                          ...day,
-                          income_after_fuel_per_km: incomplete ? null : metric ?? 0,
-                          income_after_fuel_per_km_incomplete: incomplete,
-                        }
-                      })}
-                      xKey="date"
-                      type="line"
-                      unit="VND/km"
-                      series={[
-                        {
-                          key: 'income_after_fuel_per_km',
-                          label: 'Thực nhận/km',
-                          color: CHART_COLORS.afterFuel,
-                          qualityKey: 'income_after_fuel_per_km_incomplete',
-                        },
-                      ]}
-                    />
+                            return {
+                              ...day,
+                              income_after_fuel_per_km: incomplete ? null : metric ?? 0,
+                              income_after_fuel_per_km_incomplete: incomplete,
+                            }
+                          })}
+                          xKey="date"
+                          type="line"
+                          unit="VND/km"
+                          series={[
+                            {
+                              key: 'income_after_fuel_per_km',
+                              label: 'Thực nhận/km',
+                              color: CHART_COLORS.afterFuel,
+                              qualityKey: 'income_after_fuel_per_km_incomplete',
+                            },
+                          ]}
+                        />
+                      </div>
+                      <div className="dashboard-subsection">
+                        <h3>Thu nhập trung bình/giờ theo ngày</h3>
+                        <AreaLineChart
+                          data={prepareDailyHourlyIncomeData(data.daily)}
+                          xKey="date"
+                          type="line"
+                          unit="VND/giờ"
+                          series={[
+                            {
+                              key: 'income_per_hour',
+                              label: 'Thu nhập trung bình/giờ',
+                              color: CHART_COLORS.income,
+                              qualityKey: 'income_per_hour_incomplete',
+                            },
+                          ]}
+                          getTooltipExtras={(row) => {
+                            if (!row) return []
+                            const incomplete = Boolean(row.income_per_hour_incomplete)
+                            return [
+                              {
+                                label: 'Tổng thu nhập',
+                                value: incomplete
+                                  ? 'Chưa đủ dữ liệu'
+                                  : formatCurrency(row.income_per_hour_total_income),
+                                isIncomplete: incomplete,
+                              },
+                              {
+                                label: 'Tổng giờ làm việc',
+                                value: incomplete
+                                  ? 'Chưa đủ dữ liệu'
+                                  : `${formatNumber(row.income_per_hour_total_hours, 2)} giờ`,
+                                isIncomplete: incomplete,
+                              },
+                            ]
+                          }}
+                        />
+                      </div>
+                    </div>
                   </>
                 )}
               </StatusSection>

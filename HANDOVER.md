@@ -277,6 +277,23 @@ Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. 
 
 ## 9. Trang thai kiem tra hien tai
 
+Ngay 2026-12-23 (bo sung Thu nhap trung binh/gio vao Dashboard):
+- Doi chieu `git fetch origin main`: local `main` va `origin/main` khop nhau (`0 0`), chi chua cac thay doi local chua commit tu task cai thien nhan bieu do Dashboard ngay 2026-12-23.
+- Backend (`cloudflare/worker/src/dashboard.js`):
+  - Them `getShiftHours(row)` tinh thoi gian lam viec theo gio tu `started_at` va `ended_at` cua ca `completed` hop le; loai tru ca thieu moc thoi gian, thoi luong `<= 0` hoac timestamp khong hop le.
+  - Bo sung `efficiency.income_per_hour` (`value`, `unit: 'VND/giờ'`, `coverage`, `total_income`, `total_hours`) tinh bang `Tong thu nhap / Tong so gio lam viec` (khong lay trung binh cong tung ca).
+  - Bo sung vao `summarizeDaily`: `income_per_hour`, `income_per_hour_total_income`, `income_per_hour_total_hours`, `income_per_hour_coverage` theo tung ngay mui gio Viet Nam (`+07:00`), dong bo voi ca 4 bo loc (`today`, `7d`, `30d`, `month`).
+- Frontend:
+  - Them `prepareDailyHourlyIncomeData` trong `frontend-react/src/features/dashboard/incomeChartData.js` (giu ngay khong co ca la `0`, ngay co ca thieu du lieu la `null` + `income_per_hour_incomplete: true`).
+  - Bo sung `getTooltipExtras` trong `frontend-react/src/features/dashboard/components/AreaLineChart.jsx` de tooltip hien thi day du ngay, thu nhap trung binh/gio, tong thu nhap va tong gio lam viec.
+  - Bo sung the KPI `Thu nhập trung bình/giờ` (`VND/giờ`) va bieu do `Thu nhập trung bình/giờ theo ngày` trong muc `Hiệu quả công việc` cua `frontend-react/src/features/dashboard/DashboardModal.jsx`, cap nhat luoi `.dashboard-efficiency-grid` sang 3 cot tren desktop trong `frontend-react/src/features/dashboard/dashboard.css`.
+- Test da viet va ket qua thuc te:
+  - `cloudflare/worker/test/dashboard.test.js`: them 4 test cases (tong thu nhap / tong gio, loai tru ca thieu/khong hop le/active, tinh doc lap theo ngay & phan biet ngay rong voi thieu du lieu, va `handleDashboardSummary` qua SQLite voi `today`/`7d`/`30d`/`month` theo gio Viet Nam). Ket qua `node --test test/*.test.js`: **35 pass, 0 fail**.
+  - `frontend-react/src/features/dashboard/incomeChartData.test.js`: them test `prepareDailyHourlyIncomeData`. Ket qua `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **49 pass, 0 fail**.
+  - ESLint tren cac file Dashboard sua/them: **0 errors, 0 warnings**.
+  - `npm.cmd run build`: **pass** (`✓ built in 865ms`, 646 modules transformed).
+- Trang thai: da sua va kiem thu local tren `main`; khong commit, push, merge hay deploy.
+
 Ngay 2026-12-23 (cai thien nhan va kha nang doc bieu do Dashboard):
 - Xac nhan repository `D:\FoodRadar-HCMC`, branch `main`, commit nen `16fb8e1`, worktree sach truoc khi sua. Recharts dang cai: `3.11.3`.
 - Muc tieu: ra soat va cai thien toan bo nhan truc X, truc Y, Tooltip, Legend va ma tran Thu x gio tren Dashboard (uu tien iPhone/iOS, giu nguyen logic nghiep vu, khong doi cong thuc, khong chuyen `null` thanh `0`, khong noi xuyen qua du lieu thieu).

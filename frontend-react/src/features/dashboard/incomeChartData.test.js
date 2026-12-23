@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { aggregateDailyByWeek, prepareIncomeChartData } from './incomeChartData.js'
+import { aggregateDailyByWeek, prepareDailyHourlyIncomeData, prepareIncomeChartData } from './incomeChartData.js'
 
 function daily(date, values = {}, coverage = {}) {
   return {
@@ -223,4 +223,46 @@ test('leaves today and 7-day data grouped by day', () => {
 
   const today = prepareIncomeChartData([daily('2026-12-07')], 'today')
   assert.deepEqual(today.map(({ date }) => date), ['2026-12-07'])
+})
+
+test('prepareDailyHourlyIncomeData preserves complete values, 0-shift days, and incomplete days', () => {
+  const result = prepareDailyHourlyIncomeData([
+    {
+      date: '2026-12-01',
+      completed_shifts: 2,
+      income_per_hour: 75000,
+      income_per_hour_total_income: 300000,
+      income_per_hour_total_hours: 4,
+      income_per_hour_coverage: { valid_shifts: 2, eligible_shifts: 2, missing_shifts: 0 },
+    },
+    {
+      date: '2026-12-02',
+      completed_shifts: 1,
+      income_per_hour: null,
+      income_per_hour_total_income: null,
+      income_per_hour_total_hours: null,
+      income_per_hour_coverage: { valid_shifts: 0, eligible_shifts: 1, missing_shifts: 1 },
+    },
+    {
+      date: '2026-12-03',
+      completed_shifts: 0,
+      income_per_hour: null,
+      income_per_hour_total_income: null,
+      income_per_hour_total_hours: null,
+      income_per_hour_coverage: { valid_shifts: 0, eligible_shifts: 0, missing_shifts: 0 },
+    },
+  ])
+
+  assert.equal(result[0].income_per_hour, 75000)
+  assert.equal(result[0].income_per_hour_total_income, 300000)
+  assert.equal(result[0].income_per_hour_total_hours, 4)
+  assert.equal(result[0].income_per_hour_incomplete, false)
+
+  assert.equal(result[1].income_per_hour, null)
+  assert.equal(result[1].income_per_hour_incomplete, true)
+
+  assert.equal(result[2].income_per_hour, 0)
+  assert.equal(result[2].income_per_hour_total_income, 0)
+  assert.equal(result[2].income_per_hour_total_hours, 0)
+  assert.equal(result[2].income_per_hour_incomplete, false)
 })
