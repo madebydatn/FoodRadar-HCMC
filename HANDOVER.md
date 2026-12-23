@@ -277,6 +277,31 @@ Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. 
 
 ## 9. Trang thai kiem tra hien tai
 
+Ngay 2026-12-23 (cai thien nhan va kha nang doc bieu do Dashboard):
+- Xac nhan repository `D:\FoodRadar-HCMC`, branch `main`, commit nen `16fb8e1`, worktree sach truoc khi sua. Recharts dang cai: `3.11.3`.
+- Muc tieu: ra soat va cai thien toan bo nhan truc X, truc Y, Tooltip, Legend va ma tran Thu x gio tren Dashboard (uu tien iPhone/iOS, giu nguyen logic nghiep vu, khong doi cong thuc, khong chuyen `null` thanh `0`, khong noi xuyen qua du lieu thieu).
+- Cac van de da xac minh trong source:
+  - Truc X (`AreaLineChart.jsx`): `minTickGap={24}` co dinh va thieu `padding`/`margin.right` phu hop khien nhan o hai dau de bi cat tren man hinh hep; bieu do theo gio (`0:00`..`23:00`) va 30 ngay de chong nhan tren mobile; tuan 1 ngay (`7/12–7/12`) lap ngay khong can thiet.
+  - Truc Y (`AreaLineChart.jsx`): `width={64}` voi `formatCurrency(value, '')` chiem nhieu dien tich tren mobile va de cat so lon; thieu `allowDecimals={false}` cho don vi `luot` (co the sinh moc thap phan nhu `0,5`); chua co chi bao don vi truc Y tren khung bieu do.
+  - Tooltip (`AreaLineChart.jsx`): bieu do ngay, gio, thu chua format tieu de tieng Viet (hien tho ISO date, so gio `14` hoac so thu `1..7`); dung mau chu theo `item.color` (nhu `#f59e0b`) gay do tuong phan thap tren Light/Dark Mode; thieu `allowEscapeViewBox`/`maxWidth` de tran viewport mobile.
+  - Legend (`AreaLineChart.jsx` & `DashboardModal.jsx`): nhan `Chi phi` chua ro la `Chi phi nhien lieu`; `flex-wrap: nowrap` phai cuon ngang khi co nhieu chuoi.
+  - Ma tran Thu x gio (`DemandMatrix.jsx`): `title` va `aria-label` dung `${weekday}` so (`1..7`) thay vi `Thu 2..Chu nhat`; chua co thao tac cham xem chi tiet o tren iPhone; co chu `9px` nho tren mobile.
+- Thay doi da thuc hien:
+  - Them `frontend-react/src/features/dashboard/chartFormatters.js` chua cac helper thuan tuy: `formatShortDate`, `formatFullDate`, `formatWeekdayLabel`, `formatHourLabel`, `formatWeekTickLabel`, `formatCompactVnd`, `formatYAxisTick`, `formatChartValue`, `formatTooltipSeriesEntry`, `formatDefaultTooltipTitle`, `getYAxisWidth`, `getXAxisConfig`.
+  - Cap nhat `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`: do chieu rong thuc te qua `ResizeObserver` de tu dieu chinh mat do truc X (`ticks` theo gio `0h/6h/12h/18h/23h` tren mobile, `preserveStartEnd` + `minTickGap` cho ngay/tuan, `interval={0}` cho `T2..CN`), `width` truc Y dong (`34-58px`) voi don vi gon `k`/`tr` va `allowDecimals={unit !== 'luot'}`, hien nhan `Don vi: ...`, Tooltip co tieu de tieng Viet day du, color swatch + chu tuong phan cao cho Light/Dark Mode, gioi han `allowEscapeViewBox={{ x: false, y: false }}` va `maxWidth`, giu nguyen `filterNull={false}`, `connectNulls={false}` va trang thai `Chưa đủ dữ liệu` / `Chưa xác định`.
+  - Cap nhat `frontend-react/src/features/dashboard/components/DemandMatrix.jsx`: sua `title`/`aria-label` sang `Thứ 2`..`Chủ nhật`, them trang thai cham/chon o tren mobile va thang cuong do `Ít` – `Nhiều`.
+  - Cap nhat `frontend-react/src/features/dashboard/DashboardModal.jsx`: doi nhan chuoi `Chi phí` thanh `Chi phí nhiên liệu`, truyen `isWeekly={isWeeklyIncomeChart}` cho bieu do thu nhap theo tuan va dung formatter thong nhat.
+  - Cap nhat `frontend-react/src/features/dashboard/dashboard.css`: bo cuc `.dashboard-chart-header` / `.dashboard-chart-legend` (`flex-wrap: wrap`), `.dashboard-chart-unit`, `.dashboard-chart-tooltip-*` an toan viewport & Light/Dark Mode, nang co chu ma tran len `11px` va style `.dashboard-matrix-footer`.
+- Test da viet: `frontend-react/src/features/dashboard/chartFormatters.test.js` (7 test cases: ngay, tuan full/partial, gio/thu, gia tri lon/nho/0/null, incomplete, tooltip nhieu chuoi, mat do truc X/Y mobile vs desktop).
+- Lenh da chay va ket qua thuc te:
+  - `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js` (tai `frontend-react`): 48 pass, 0 fail (gom 25 test dashboard, 5 test map, 18 test navigation).
+  - `npm.cmd exec -- eslint src/features/dashboard/DashboardModal.jsx src/features/dashboard/components/AreaLineChart.jsx src/features/dashboard/components/DemandMatrix.jsx src/features/dashboard/chartFormatters.js src/features/dashboard/chartFormatters.test.js`: 0 errors, 0 warnings.
+  - `npm.cmd run build`: pass (`✓ built in 1.19s`, 646 modules transformed).
+- Kiem tra giao dien & cac phan can kiem thu thu cong:
+  - Chua the chay browser smoke test cho Dashboard authenticated vi khong co tai khoan dang nhap / local API session va `webview_browser` khong ho tro mock route (`page.route`) hay `localStorage` injection.
+  - Can kiem thu thu cong tren du lieu that o cac kich thuoc `320px`, `375px`, `390px`, `430px` va desktop `>=1024px` (Light Mode & Dark Mode), va tren iPhone/Safari iOS that (vi chua kiem thu tren thiet bi iOS vat ly).
+- Trang thai: da sua va kiem thu unit test/lint/build local tren `main`; khong commit, push, merge hay deploy.
+
 Ngay 2026-12-09 (bao toan GPS qua vong doi map va dong bo overlay History):
 - Xac nhan repository `D:/FoodRadar-HCMC`, branch `main`, commit nen `a71cdb8946780bbf3e54ab2fdf7b61eb85c29240`; worktree sach truoc khi sua.
 - Dieu tra vong doi: `MileageHeader` mo Auth/Mileage bang portal, Dashboard la modal sibling, khong doi dieu kien render map. `App` van render `RestaurantMap` trong cung dieu kien `!loading && !error`; khong co `key` thay doi theo modal. `RestaurantMap` chi goi `map.remove()` trong cleanup effect khoi tao map. Do do chuoi mo/dong Mileage khong tu remount `App`/`RestaurantMap` theo source; browser smoke cung giu nguyen node map va Leaflet ID.

@@ -92,16 +92,6 @@ function formatComparisonPercent(comparison, coveragePairs) {
   return formatComparisonPercentLabel(comparison, coveragePairs, formatPercent)
 }
 
-function formatDate(value) {
-  if (!value) return '—'
-  const date = new Date(`${value}T00:00:00+07:00`)
-  return date.toLocaleDateString('vi-VN', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    day: 'numeric',
-    month: 'numeric',
-  })
-}
-
 function formatDateTime(value) {
   if (!value) return '—'
   return new Date(value).toLocaleString('vi-VN', {
@@ -517,14 +507,11 @@ export default function DashboardModal({ onClose }) {
                           data={prepareIncomeChartData(data.daily, period)}
                           type="combo"
                           xKey="date"
-                          formatX={isWeeklyIncomeChart ? (value) => value : formatDate}
-                          formatTooltipLabel={isWeeklyIncomeChart
-                            ? (label, payload) => payload?.[0]?.payload?.tooltipLabel || label
-                            : undefined}
+                          isWeekly={isWeeklyIncomeChart}
                           unit="VND"
                           series={[
                             { key: 'total_income', label: 'Thu nhập', color: CHART_COLORS.income, type: 'bar' },
-                            { key: 'fuel_cost', label: 'Chi phí', color: CHART_COLORS.fuel, type: 'bar' },
+                            { key: 'fuel_cost', label: 'Chi phí nhiên liệu', color: CHART_COLORS.fuel, type: 'bar' },
                             {
                               key: 'income_after_fuel',
                               label: 'Thực nhận',
@@ -611,7 +598,6 @@ export default function DashboardModal({ onClose }) {
                         }
                       })}
                       xKey="date"
-                      formatX={formatDate}
                       type="line"
                       unit="VND/km"
                       series={[
@@ -647,7 +633,6 @@ export default function DashboardModal({ onClose }) {
                         <AreaLineChart
                           data={data.daily || []}
                           xKey="date"
-                          formatX={formatDate}
                           type="area"
                           unit="lượt"
                           series={[{ key: 'reports', label: 'Lượt ghi nhận', color: CHART_COLORS.demand }]}
@@ -660,7 +645,6 @@ export default function DashboardModal({ onClose }) {
                           xKey="hour"
                           type="line"
                           unit="lượt"
-                          formatX={(hour) => `${hour}:00`}
                           series={[{ key: 'reports', label: 'Lượt ghi nhận', color: CHART_COLORS.demand }]}
                         />
                       </div>
@@ -671,7 +655,6 @@ export default function DashboardModal({ onClose }) {
                           xKey="weekday"
                           type="line"
                           unit="lượt"
-                          formatX={(day) => Number(day) === 7 ? 'CN' : `T${Number(day) + 1}`}
                           series={[{ key: 'reports', label: 'Lượt ghi nhận', color: CHART_COLORS.demand }]}
                         />
                       </div>

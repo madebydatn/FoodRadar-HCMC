@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   Area,
   AreaChart,
@@ -12,30 +12,45 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { formatCurrency } from '../formatCurrency'
+import {
+  formatDefaultTooltipTitle,
+  formatHourLabel,
+  formatShortDate,
+  formatTooltipSeriesEntry,
+  formatWeekTickLabel,
+  formatWeekdayLabel,
+  formatYAxisTick,
+  getXAxisConfig,
+  getYAxisWidth,
+} from '../chartFormatters'
 
-function formatValue(value, unit) {
-  if (value === null || value === undefined || !Number.isFinite(Number(value))) return 'Chưa xác định'
-  if (unit?.startsWith('VND')) {
-    return formatCurrency(value, unit === 'VND' ? 'đ' : unit)
-  }
-  const formatted = Number(value).toLocaleString('vi-VN', { maximumFractionDigits: 2 })
-  return `${formatted} ${unit || ''}`.trim()
-}
-
-function ChartTooltip({ active, payload, label, unit, formatTooltipLabel }) {
+function ChartTooltip({ active, payload, label, unit, xKey, formatTooltipLabel }) {
   if (!active || !payload?.length) return null
+  const title = formatTooltipLabel
+    ? formatTooltipLabel(label, payload)
+    : formatDefaultTooltipTitle(label, xKey, payload)
+
   return (
     <div className="dashboard-chart-tooltip">
-      <strong>{formatTooltipLabel ? formatTooltipLabel(label, payload) : label}</strong>
-      {payload.map((item) => (
-        <div key={item.dataKey} style={{ color: item.color }}>
-          {item.name}:{' '}
-          {item.payload?.[`${item.dataKey}_incomplete`]
-            ? 'Chưa đủ dữ liệu'
-            : formatValue(item.value, item.payload?.[`${item.dataKey}_unit`] || unit)}
-        </div>
-      ))}
+      <strong>{title}</strong>
+      {payload.map((item) => {
+        const entry = formatTooltipSeriesEntry(item, unit)
+        return (
+          <div key={item.dataKey} className="dashboard-chart-tooltip-row">
+            <span className="dashboard-chart-tooltip-name">
+              <span
+                className="dashboard-chart-tooltip-swatch"
+                style={{ background: item.color }}
+                aria-hidden="true"
+              />
+              {item.name}
+            </span>
+            <span className={`dashboard-chart-tooltip-value${entry.isIncomplete ? ' is-incomplete' : ''}`}>
+              {entry.text}
+            </span>
+          </div>
+        )
+      })}
     </div>
   )
 }
@@ -46,48 +61,102 @@ export default function AreaLineChart({
   series,
   type = 'area',
   unit,
+  isWeekly = false,
   formatX,
   formatTooltipLabel,
 }) {
   const [visible, setVisible] = useState(() =>
     Object.fromEntries(series.map((item) => [item.key, true]))
   )
+  const plotRef = useRef(null)
+  const [chartWidth, setChartWidth] = useState(360)
   const gradientId = `dashboard-gradient-${useId().replace(/:/g, '')}`
+
+  useEffect(() => {
+    const node = plotRef.current
+    if (!node) return undefined
+
+    const updateWidth = (nextWidth) => {
+      if (nextWidth > 0) {
+        setChartWidth((prev) => (Math.abs(prev - nextWidth) >= 4 ? nextWidth : prev))
+      }
+    }
+
+    updateWidth(node.getBoundingClientRect().width)
+    if (typeof ResizeObserver === 'undefined') return undefined
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateWidth(entry.contentRect.width)
+      }
+    })
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
   const Chart = type === 'combo'
     ? ComposedChart
     : type === 'line'
       ? LineChart
       : AreaChart
-  const chartData = type === 'combo'
-    ? data.map((point) => series.reduce((next, item) => {
-      if (item.type !== 'line' || !point[`${item.key}_incomplete`]) return next
-      return { ...next, [item.key]: null }
-    }, point))
-    : data
+
+  const chartData = useMemo(() => (
+    type === 'combo'
+      ? data.map((point) => series.reduce((next, item) => {
+        if (item.type !== 'line' || !point[`${item.key}_incomplete`]) return next
+        return { ...next, [item.key]: null }
+      }, point))
+      : data
+  ), [data, series, type])
+
+  const visibleSeries = series.filter((item) => visible[item.key])
+  const visibleKeys = (visibleSeries.length > 0 ? visibleSeries : series).map((item) => item.key)
+  const xAxisConfig = getXAxisConfig({
+    xKey,
+    dataLength: chartData.length,
+    chartWidth,
+    type,
+    isWeekly,
+  })
+  const yAxisWidth = getYAxisWidth(chartData, visibleKeys, unit, chartWidth)
+
+  const defaultFormatX = (value) => {
+    if (xKey === 'hour') return formatHourLabel(value, { compact: chartWidth < 420 })
+    if (xKey === 'weekday') return formatWeekdayLabel(value, { short: true })
+    if (xKey === 'date') return isWeekly ? formatWeekTickLabel(value) : formatShortDate(value)
+    return value
+  }
+  const tickFormatter = formatX || defaultFormatX
+  const unitDisplay = unit === 'VND' ? 'đ' : unit
 
   return (
     <div className="dashboard-chart">
-      <div className="dashboard-chart-legend" aria-label="Chuỗi dữ liệu">
-        {series.map((item) => (
-          <button
-            key={item.key}
-            className={visible[item.key] ? 'is-visible' : ''}
-            type="button"
-            data-series-type={type === 'combo' ? item.type : undefined}
-            aria-pressed={Boolean(visible[item.key])}
-            onClick={() => setVisible((previous) => ({
-              ...previous,
-              [item.key]: !previous[item.key],
-            }))}
-          >
-            <span style={{ '--series-color': item.color }} />
-            {item.label}
-          </button>
-        ))}
+      <div className="dashboard-chart-header">
+        <div className="dashboard-chart-legend" aria-label="Chuỗi dữ liệu">
+          {series.map((item) => (
+            <button
+              key={item.key}
+              className={visible[item.key] ? 'is-visible' : ''}
+              type="button"
+              data-series-type={type === 'combo' ? item.type : undefined}
+              aria-pressed={Boolean(visible[item.key])}
+              onClick={() => setVisible((previous) => ({
+                ...previous,
+                [item.key]: !previous[item.key],
+              }))}
+            >
+              <span style={{ '--series-color': item.color }} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {unitDisplay && (
+          <span className="dashboard-chart-unit">Đơn vị: {unitDisplay}</span>
+        )}
       </div>
-      <div className="dashboard-chart-plot">
+      <div className="dashboard-chart-plot" ref={plotRef}>
         <ResponsiveContainer width="100%" height="100%">
-          <Chart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <Chart data={chartData} margin={{ top: 8, right: 12, bottom: 2, left: 0 }}>
             <defs>
               {series.map((item) => (
                 <linearGradient key={item.key} id={`${gradientId}-${item.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -99,26 +168,36 @@ export default function AreaLineChart({
             <CartesianGrid stroke="var(--border-strong)" strokeDasharray="3 4" vertical={false} />
             <XAxis
               dataKey={xKey}
-              tickFormatter={formatX}
-              tick={{ fill: 'var(--muted)', fontSize: 11 }}
+              tickFormatter={tickFormatter}
+              tick={{ fill: 'var(--muted)', fontSize: xAxisConfig.tickFontSize }}
               axisLine={false}
               tickLine={false}
-              minTickGap={24}
+              interval={xAxisConfig.interval}
+              minTickGap={xAxisConfig.minTickGap}
+              ticks={xAxisConfig.ticks}
+              padding={xAxisConfig.padding}
             />
             <YAxis
-              width={unit?.startsWith('VND') ? 64 : 48}
-              tick={{ fill: 'var(--muted)', fontSize: 10 }}
+              width={yAxisWidth}
+              allowDecimals={unit !== 'lượt'}
+              tick={{ fill: 'var(--muted)', fontSize: chartWidth < 360 ? 10 : 11 }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(value) => unit?.startsWith('VND')
-                ? formatCurrency(value, '')
-                : Number(value).toLocaleString('vi-VN', { notation: 'compact' })}
+              tickFormatter={(value) => formatYAxisTick(value, unit)}
             />
             <Tooltip
               filterNull={false}
-              content={<ChartTooltip unit={unit} formatTooltipLabel={formatTooltipLabel} />}
+              allowEscapeViewBox={{ x: false, y: false }}
+              wrapperStyle={{ maxWidth: 'min(260px, calc(100vw - 40px))', zIndex: 20, pointerEvents: 'none' }}
+              content={
+                <ChartTooltip
+                  unit={unit}
+                  xKey={xKey}
+                  formatTooltipLabel={formatTooltipLabel}
+                />
+              }
             />
-            {series.filter((item) => visible[item.key]).map((item) => (
+            {visibleSeries.map((item) => (
               type === 'combo' && item.type === 'bar'
                 ? (
                   <Bar
@@ -130,44 +209,44 @@ export default function AreaLineChart({
                   />
                 )
                 : type === 'line' || type === 'combo'
-                ? (
-                  <Line
-                    key={item.key}
-                    type="monotone"
-                    dataKey={item.key}
-                    name={item.label}
-                    stroke={item.color}
-                    strokeWidth={2.5}
-                    dot={item.dot ?? (item.qualityKey
-                      ? (props) => (
-                        <circle
-                          cx={props.cx}
-                          cy={props.cy}
-                          r={3}
-                          fill={props.payload?.[item.qualityKey] ? '#dc2626' : item.color}
-                        />
-                      )
-                      : { r: 3, fill: item.color, stroke: item.color, strokeWidth: 0 })}
-                    activeDot={{ r: 5, strokeWidth: 0 }}
-                    connectNulls={false}
-                    isAnimationActive={false}
-                  />
-                )
-                : (
-                  <Area
-                    key={item.key}
-                    type="monotone"
-                    dataKey={item.key}
-                    name={item.label}
-                    stroke={item.color}
-                    strokeWidth={2.5}
-                    fill={`url(#${gradientId}-${item.key})`}
-                    dot={false}
-                    activeDot={{ r: 5, strokeWidth: 0 }}
-                    connectNulls={false}
-                    isAnimationActive={false}
-                  />
-                )
+                  ? (
+                    <Line
+                      key={item.key}
+                      type="monotone"
+                      dataKey={item.key}
+                      name={item.label}
+                      stroke={item.color}
+                      strokeWidth={2.5}
+                      dot={item.dot ?? (item.qualityKey
+                        ? (props) => (
+                          <circle
+                            cx={props.cx}
+                            cy={props.cy}
+                            r={3}
+                            fill={props.payload?.[item.qualityKey] ? '#dc2626' : item.color}
+                          />
+                        )
+                        : { r: 3, fill: item.color, stroke: item.color, strokeWidth: 0 })}
+                      activeDot={{ r: 5, strokeWidth: 0 }}
+                      connectNulls={false}
+                      isAnimationActive={false}
+                    />
+                  )
+                  : (
+                    <Area
+                      key={item.key}
+                      type="monotone"
+                      dataKey={item.key}
+                      name={item.label}
+                      stroke={item.color}
+                      strokeWidth={2.5}
+                      fill={`url(#${gradientId}-${item.key})`}
+                      dot={false}
+                      activeDot={{ r: 5, strokeWidth: 0 }}
+                      connectNulls={false}
+                      isAnimationActive={false}
+                    />
+                  )
             ))}
           </Chart>
         </ResponsiveContainer>
