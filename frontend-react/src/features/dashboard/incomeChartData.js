@@ -96,7 +96,7 @@ export function prepareDailyHourlyIncomeData(daily = []) {
       return {
         ...day,
         income_per_hour: 0,
-        income_per_hour_total_income: 0,
+        income_per_hour_total_after_fuel: 0,
         income_per_hour_total_hours: 0,
         income_per_hour_incomplete: false,
       }
@@ -105,7 +105,7 @@ export function prepareDailyHourlyIncomeData(daily = []) {
     return {
       ...day,
       income_per_hour: incomplete ? null : metric,
-      income_per_hour_total_income: incomplete ? null : day.income_per_hour_total_income,
+      income_per_hour_total_after_fuel: incomplete ? null : day.income_per_hour_total_after_fuel,
       income_per_hour_total_hours: incomplete ? null : day.income_per_hour_total_hours,
       income_per_hour_incomplete: incomplete,
     }

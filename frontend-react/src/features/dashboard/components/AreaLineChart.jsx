@@ -5,6 +5,7 @@ import {
   Bar,
   CartesianGrid,
   ComposedChart,
+  LabelList,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -13,6 +14,7 @@ import {
   YAxis,
 } from 'recharts'
 import {
+  formatCompactVnd,
   formatDefaultTooltipTitle,
   formatHourLabel,
   formatShortDate,
@@ -22,6 +24,7 @@ import {
   formatYAxisTick,
   getXAxisConfig,
   getYAxisWidth,
+  selectVisiblePointLabelIndices,
 } from '../chartFormatters'
 
 function ChartTooltip({
@@ -129,6 +132,7 @@ export default function AreaLineChart({
 
   const visibleSeries = series.filter((item) => visible[item.key])
   const visibleKeys = (visibleSeries.length > 0 ? visibleSeries : series).map((item) => item.key)
+  const hasPointLabels = visibleSeries.some((item) => item.showPointLabels)
   const xAxisConfig = getXAxisConfig({
     xKey,
     dataLength: chartData.length,
@@ -174,7 +178,7 @@ export default function AreaLineChart({
       </div>
       <div className="dashboard-chart-plot" ref={plotRef}>
         <ResponsiveContainer width="100%" height="100%">
-          <Chart data={chartData} margin={{ top: 8, right: 12, bottom: 2, left: 0 }}>
+          <Chart data={chartData} margin={{ top: hasPointLabels ? 20 : 8, right: 16, bottom: 2, left: 0 }}>
             <defs>
               {series.map((item) => (
                 <linearGradient key={item.key} id={`${gradientId}-${item.key}`} x1="0" y1="0" x2="0" y2="1">
@@ -249,7 +253,47 @@ export default function AreaLineChart({
                       activeDot={{ r: 5, strokeWidth: 0 }}
                       connectNulls={false}
                       isAnimationActive={false}
-                    />
+                    >
+                      {item.showPointLabels && (() => {
+                        const visibleLabelIndices = selectVisiblePointLabelIndices(chartData, item.key, chartWidth)
+                        const fontSize = chartWidth < 360 ? 10 : 11
+                        return (
+                          <LabelList
+                            dataKey={item.key}
+                            content={(props) => {
+                              const { x, y, value, index } = props
+                              if (!visibleLabelIndices.has(index) || value === null || value === undefined) {
+                                return null
+                              }
+                              const text = formatCompactVnd(value)
+                              if (!text) return null
+                              const textAnchor = index === 0
+                                ? 'start'
+                                : index === chartData.length - 1
+                                  ? 'end'
+                                  : 'middle'
+                              const dy = y < 22 ? 15 : -10
+                              return (
+                                <text
+                                  x={x}
+                                  y={y}
+                                  dy={dy}
+                                  textAnchor={textAnchor}
+                                  fill="var(--text-strong)"
+                                  stroke="var(--surface)"
+                                  strokeWidth={3}
+                                  paintOrder="stroke"
+                                  fontSize={fontSize}
+                                  fontWeight={600}
+                                >
+                                  {text}
+                                </text>
+                              )
+                            }}
+                          />
+                        )
+                      })()}
+                    </Line>
                   )
                   : (
                     <Area

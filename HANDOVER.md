@@ -277,6 +277,24 @@ Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. 
 
 ## 9. Trang thai kiem tra hien tai
 
+Ngay 2026-12-23 (doi Thu nhap/gio thanh Thuc nhan/gio va cai thien nhan bieu do):
+- Cong thuc moi cua **Thực nhận/giờ**: `SUM(income_after_fuel) / SUM(valid_shift_hours)` (trong do `income_after_fuel = getIncome(row) - Number(row.fuel_cost)`), dung chung quy tac `income_after_fuel` hien co, khong tinh trung binh cong tung ca va giu nguyen gia tri am neu thuc nhan am.
+- Quy tac du lieu hop le & coverage: chi tinh ca `completed` co du thu nhap hop le, chi phi nhien lieu (`fuel_cost` khong null/undefined), va `started_at`/`ended_at` hop le voi `ended_at > started_at`. Ca thieu xang, thieu timestamp, thoi luong `<= 0` hoac `active` bi loai khoi phep tinh va phan anh dung trong `coverage`; ngay khong co ca giu la `0` (khac voi ngay co ca nhung thieu du lieu la `null` / `incomplete`).
+- Thay doi backend (`cloudflare/worker/src/dashboard.js`):
+  - `buildEfficiency`: cap nhat `income_per_hour` su dung `afterFuelAndHours` va `getAfterFuel`, tra ve `total_after_fuel` va `total_hours`.
+  - `summarizeDaily`: cap nhat `income_per_hour_total_after_fuel` dong bo voi API va frontend cho ca 4 bo loc `today`, `7d`, `30d`, `month` theo gio Viet Nam (`+07:00`).
+- Thay doi frontend:
+  - `frontend-react/src/features/dashboard/DashboardModal.jsx`: doi nhan KPI, tieu de bieu do, legend, tooltip thanh `Thực nhận/giờ`, `Thực nhận/giờ theo ngày`, `Tổng thực nhận`, `Tổng giờ làm việc` (`VND/giờ`); bat `showPointLabels: true` cho bieu do `Thực nhận/giờ theo ngày`.
+  - `frontend-react/src/features/dashboard/incomeChartData.js`: cap nhat `prepareDailyHourlyIncomeData` dung `income_per_hour_total_after_fuel`.
+  - `frontend-react/src/features/dashboard/chartFormatters.js` & `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`: them `selectVisiblePointLabelIndices` va `<LabelList>` hien thi nhan gia tri rut gon (`85k`, `-15k`, `1,2 tr`) tu giam mat do tren man hinh hep (`320-430px`), co `stroke` nen de doc tren Light/Dark Mode va ne mep tren/trai/phai.
+- Test da viet va ket qua thuc te:
+  - `cloudflare/worker/test/dashboard.test.js`: kiem tra 1 ca (180k/2h = 90k/h), 2 ca (400k/5h = 80k/h), tru xang 1 lan, thieu xang, thieu/0/am timestamp, `active`, thuc nhan am (-15k/h), ngay rong vs thieu du lieu, va `handleDashboardSummary` qua SQLite voi `today`/`7d`/`30d`/`month`. Ket qua `node --test test/*.test.js`: **35 pass, 0 fail**.
+  - `frontend-react/src/features/dashboard/chartFormatters.test.js` & `incomeChartData.test.js`: kiem tra so am/nho/lon, `selectVisiblePointLabelIndices` giam mat do tren 320px/30 ngay va bo qua `null`/`incomplete`, `prepareDailyHourlyIncomeData`. Ket qua `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **50 pass, 0 fail**.
+  - ESLint tren cac file Dashboard sua/them: **0 errors, 0 warnings**.
+  - `npm.cmd run build`: **pass** (`✓ built in 891ms`, 646 modules transformed).
+- Noi dung chua kiem thu thuc te: chua kiem thu truc quan tren trinh duyet voi tai khoan dang nhap that o cac kich thuoc `320px`, `375px`, `390px`, `430px`, desktop `>=1024px` (Light/Dark Mode) va chua kiem thu tren iPhone/Safari iOS that.
+- Trang thai: da sua va kiem thu unit test/lint/build local tren `main`; khong commit, push, merge hay deploy.
+
 Ngay 2026-12-23 (bo sung Thu nhap trung binh/gio vao Dashboard):
 - Doi chieu `git fetch origin main`: local `main` va `origin/main` khop nhau (`0 0`), chi chua cac thay doi local chua commit tu task cai thien nhan bieu do Dashboard ngay 2026-12-23.
 - Backend (`cloudflare/worker/src/dashboard.js`):

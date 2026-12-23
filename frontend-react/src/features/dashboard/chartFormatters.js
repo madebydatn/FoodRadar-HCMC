@@ -238,3 +238,37 @@ export function getXAxisConfig({
     padding: isCombo ? { left: 4, right: 4 } : { left: 12, right: 14 },
   }
 }
+
+export function selectVisiblePointLabelIndices(data = [], key, chartWidth = 360) {
+  const validIndices = []
+  for (let i = 0; i < data.length; i += 1) {
+    const row = data[i]
+    const value = row?.[key]
+    if (!row?.[`${key}_incomplete`] && value !== null && value !== undefined && Number.isFinite(Number(value))) {
+      validIndices.push(i)
+    }
+  }
+  if (validIndices.length === 0) return new Set()
+
+  const plotWidth = Math.max(180, chartWidth - 56)
+  const minLabelSpacing = chartWidth < 400 ? 44 : 48
+  const maxLabels = Math.max(2, Math.floor(plotWidth / minLabelSpacing))
+  if (validIndices.length <= maxLabels) {
+    return new Set(validIndices)
+  }
+
+  const step = Math.max(2, Math.ceil(data.length / maxLabels))
+  const selected = new Set([validIndices[0]])
+  let lastSelected = validIndices[0]
+  const lastValid = validIndices[validIndices.length - 1]
+
+  for (let idx = 1; idx < validIndices.length - 1; idx += 1) {
+    const i = validIndices[idx]
+    if (i - lastSelected >= step && lastValid - i >= Math.ceil(step * 0.6)) {
+      selected.add(i)
+      lastSelected = i
+    }
+  }
+  selected.add(lastValid)
+  return selected
+}

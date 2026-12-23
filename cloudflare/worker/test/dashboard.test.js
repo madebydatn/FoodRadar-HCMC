@@ -557,29 +557,44 @@ test('SQLite-backed multi-shift summary preserves order totals and incomplete fu
   assert.equal(summary.period_summary.income_after_fuel, null)
 })
 
-test('income_per_hour uses total income divided by total working hours rather than averaging shift rates', () => {
+test('income_per_hour uses total net income after fuel divided by total working hours rather than averaging shift rates', () => {
+  const single = buildEfficiency([
+    shift({
+      order_count: 1,
+      fare: 200000,
+      fuel_cost: 20000,
+      started_at: '2026-12-03T01:00:00.000Z',
+      ended_at: '2026-12-03T03:00:00.000Z',
+    }),
+  ])
+  assert.equal(single.income_per_hour.value, 90000)
+  assert.equal(single.income_per_hour.total_after_fuel, 180000)
+  assert.equal(single.income_per_hour.total_hours, 2)
+
   const rows = [
     shift({
       order_count: 1,
-      fare: 100000,
+      fare: 115000,
+      fuel_cost: 15000,
       started_at: '2026-12-03T01:00:00.000Z',
       ended_at: '2026-12-03T02:00:00.000Z',
       local_date: '2026-12-03',
     }),
     shift({
       order_count: 1,
-      fare: 300000,
+      fare: 340000,
+      fuel_cost: 40000,
       started_at: '2026-12-03T03:00:00.000Z',
       ended_at: '2026-12-03T07:00:00.000Z',
       local_date: '2026-12-03',
     }),
   ]
 
-  // Shift 1: 100k / 1h = 100k/h; Shift 2: 300k / 4h = 75k/h.
+  // Shift 1: (115k - 15k) / 1h = 100k/h; Shift 2: (340k - 40k) / 4h = 75k/h.
   // Mean of shift rates would be 87,500; true total/total = 400k / 5h = 80,000.
   const efficiency = buildEfficiency(rows)
   assert.equal(efficiency.income_per_hour.value, 80000)
-  assert.equal(efficiency.income_per_hour.total_income, 400000)
+  assert.equal(efficiency.income_per_hour.total_after_fuel, 400000)
   assert.equal(efficiency.income_per_hour.total_hours, 5)
   assert.equal(efficiency.income_per_hour.unit, 'VND/giờ')
   assert.deepEqual(efficiency.income_per_hour.coverage, {
@@ -590,29 +605,40 @@ test('income_per_hour uses total income divided by total working hours rather th
   })
 })
 
-test('income_per_hour excludes shifts with missing timestamps, zero/invalid duration, or active status', () => {
+test('income_per_hour excludes shifts with missing fuel, missing timestamps, zero/invalid duration, or active status and preserves negative net', () => {
   const rows = [
     shift({
       order_count: 1,
-      fare: 180000,
+      fare: 200000,
+      fuel_cost: 20000,
       started_at: '2026-12-03T01:00:00.000Z',
       ended_at: '2026-12-03T03:00:00.000Z',
     }),
     shift({
       order_count: 1,
       fare: 50000,
+      fuel_cost: null,
+      started_at: '2026-12-03T03:00:00.000Z',
+      ended_at: '2026-12-03T04:00:00.000Z',
+    }),
+    shift({
+      order_count: 1,
+      fare: 50000,
+      fuel_cost: 0,
       started_at: null,
       ended_at: '2026-12-03T04:00:00.000Z',
     }),
     shift({
       order_count: 1,
       fare: 50000,
+      fuel_cost: 0,
       started_at: '2026-12-03T04:00:00.000Z',
       ended_at: '2026-12-03T04:00:00.000Z',
     }),
     shift({
       order_count: 1,
       fare: 50000,
+      fuel_cost: 0,
       started_at: '2026-12-03T05:00:00.000Z',
       ended_at: '2026-12-03T04:00:00.000Z',
     }),
@@ -620,6 +646,7 @@ test('income_per_hour excludes shifts with missing timestamps, zero/invalid dura
       status: 'active',
       order_count: 1,
       fare: 50000,
+      fuel_cost: 0,
       started_at: '2026-12-03T06:00:00.000Z',
       ended_at: '2026-12-03T07:00:00.000Z',
     }),
@@ -627,28 +654,43 @@ test('income_per_hour excludes shifts with missing timestamps, zero/invalid dura
 
   const efficiency = buildEfficiency(rows)
   assert.equal(efficiency.income_per_hour.value, 90000)
-  assert.equal(efficiency.income_per_hour.total_income, 180000)
+  assert.equal(efficiency.income_per_hour.total_after_fuel, 180000)
   assert.equal(efficiency.income_per_hour.total_hours, 2)
   assert.deepEqual(efficiency.income_per_hour.coverage, {
     valid_shifts: 1,
-    eligible_shifts: 5,
-    missing_shifts: 4,
-    coverage_percent: 20,
+    eligible_shifts: 6,
+    missing_shifts: 5,
+    coverage_percent: 16.67,
   })
+
+  const negative = buildEfficiency([
+    shift({
+      order_count: 1,
+      fare: 10000,
+      fuel_cost: 40000,
+      started_at: '2026-12-03T01:00:00.000Z',
+      ended_at: '2026-12-03T03:00:00.000Z',
+    }),
+  ])
+  assert.equal(negative.income_per_hour.value, -15000)
+  assert.equal(negative.income_per_hour.total_after_fuel, -30000)
+  assert.equal(negative.income_per_hour.total_hours, 2)
 })
 
-test('summarizeDaily computes daily income_per_hour independently and keeps empty days distinct from missing data', () => {
+test('summarizeDaily computes daily net income_per_hour independently and keeps empty days distinct from missing data', () => {
   const rows = [
     shift({
       order_count: 1,
-      fare: 120000,
+      fare: 130000,
+      fuel_cost: 10000,
       started_at: '2026-12-01T01:00:00.000Z',
       ended_at: '2026-12-01T02:30:00.000Z',
       local_date: '2026-12-01',
     }),
     shift({
       order_count: 1,
-      fare: 60000,
+      fare: 75000,
+      fuel_cost: 15000,
       started_at: '2026-12-01T04:00:00.000Z',
       ended_at: '2026-12-01T05:30:00.000Z',
       local_date: '2026-12-01',
@@ -656,8 +698,9 @@ test('summarizeDaily computes daily income_per_hour independently and keeps empt
     shift({
       order_count: 1,
       fare: 50000,
+      fuel_cost: null,
       started_at: '2026-12-02T01:00:00.000Z',
-      ended_at: null,
+      ended_at: '2026-12-02T02:00:00.000Z',
       local_date: '2026-12-02',
     }),
   ]
@@ -665,7 +708,7 @@ test('summarizeDaily computes daily income_per_hour independently and keeps empt
   const daily = summarizeDaily(rows, ['2026-12-01', '2026-12-02', '2026-12-03'])
 
   assert.equal(daily[0].income_per_hour, 60000)
-  assert.equal(daily[0].income_per_hour_total_income, 180000)
+  assert.equal(daily[0].income_per_hour_total_after_fuel, 180000)
   assert.equal(daily[0].income_per_hour_total_hours, 3)
   assert.equal(daily[0].income_per_hour_coverage.valid_shifts, 2)
   assert.equal(daily[0].income_per_hour_coverage.eligible_shifts, 2)
@@ -679,7 +722,7 @@ test('summarizeDaily computes daily income_per_hour independently and keeps empt
   assert.equal(daily[2].income_per_hour_coverage.eligible_shifts, 0)
 })
 
-test('SQLite-backed handleDashboardSummary returns income_per_hour across period filters in Vietnam time', async () => {
+test('SQLite-backed handleDashboardSummary returns net income_per_hour across period filters in Vietnam time', async () => {
   for (const period of ['today', '7d', '30d', 'month']) {
     const { db, env } = createSqliteDashboardEnv()
     const ranges = getDashboardRanges(period)
@@ -690,6 +733,7 @@ test('SQLite-backed handleDashboardSummary returns income_per_hour across period
       id: `shift-${period}`,
       startedAt: new Date(startMs).toISOString(),
       endedAt: new Date(endMs).toISOString(),
+      fuelCost: 20000,
     })
     insertOrder(db, { id: `order-${period}`, shiftId: `shift-${period}`, fare: 150000, bonus: 10000 })
 
@@ -697,8 +741,8 @@ test('SQLite-backed handleDashboardSummary returns income_per_hour across period
     const body = await response.json()
 
     assert.equal(body.success, true)
-    assert.equal(body.efficiency.income_per_hour.value, 80000)
-    assert.equal(body.efficiency.income_per_hour.total_income, 160000)
+    assert.equal(body.efficiency.income_per_hour.value, 70000)
+    assert.equal(body.efficiency.income_per_hour.total_after_fuel, 140000)
     assert.equal(body.efficiency.income_per_hour.total_hours, 2)
     assert.equal(body.daily.length, ranges.daily.length)
   }

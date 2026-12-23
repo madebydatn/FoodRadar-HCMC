@@ -566,7 +566,7 @@ export default function DashboardModal({ onClose }) {
                         showCoverage={showCoverageDetails}
                       />
                       <MetricCard
-                        label="Thu nhập trung bình/giờ"
+                        label="Thực nhận/giờ"
                         value={formatCurrency(data.efficiency?.income_per_hour?.value, '')}
                         unit="VND/giờ"
                         coverage={data.efficiency?.income_per_hour?.coverage}
@@ -621,7 +621,7 @@ export default function DashboardModal({ onClose }) {
                         />
                       </div>
                       <div className="dashboard-subsection">
-                        <h3>Thu nhập trung bình/giờ theo ngày</h3>
+                        <h3>Thực nhận/giờ theo ngày</h3>
                         <AreaLineChart
                           data={prepareDailyHourlyIncomeData(data.daily)}
                           xKey="date"
@@ -630,9 +630,10 @@ export default function DashboardModal({ onClose }) {
                           series={[
                             {
                               key: 'income_per_hour',
-                              label: 'Thu nhập trung bình/giờ',
+                              label: 'Thực nhận/giờ',
                               color: CHART_COLORS.income,
                               qualityKey: 'income_per_hour_incomplete',
+                              showPointLabels: true,
                             },
                           ]}
                           getTooltipExtras={(row) => {
@@ -640,10 +641,10 @@ export default function DashboardModal({ onClose }) {
                             const incomplete = Boolean(row.income_per_hour_incomplete)
                             return [
                               {
-                                label: 'Tổng thu nhập',
+                                label: 'Tổng thực nhận',
                                 value: incomplete
                                   ? 'Chưa đủ dữ liệu'
-                                  : formatCurrency(row.income_per_hour_total_income),
+                                  : formatCurrency(row.income_per_hour_total_after_fuel),
                                 isIncomplete: incomplete,
                               },
                               {

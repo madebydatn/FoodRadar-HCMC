@@ -13,6 +13,7 @@ import {
   formatYAxisTick,
   getXAxisConfig,
   getYAxisWidth,
+  selectVisiblePointLabelIndices,
 } from './chartFormatters.js'
 
 test('formats daily and full Vietnamese dates cleanly', () => {
@@ -39,6 +40,7 @@ test('formats hourly and weekday labels for axis and tooltip', () => {
 })
 
 test('formats large, small, zero, and null Y-axis values without unnecessary decimals', () => {
+  assert.equal(formatCompactVnd(-15000), '-15k')
   assert.equal(formatCompactVnd(0), '0')
   assert.equal(formatCompactVnd(500), '500')
   assert.equal(formatCompactVnd(5000), '5k')
@@ -52,6 +54,7 @@ test('formats large, small, zero, and null Y-axis values without unnecessary dec
   assert.equal(formatYAxisTick(42, 'lượt'), '42')
   assert.equal(formatYAxisTick(1200, 'lượt'), '1,2k')
   assert.equal(formatYAxisTick(25000, 'VND/km'), '25k')
+  assert.equal(formatYAxisTick(-15000, 'VND/giờ'), '-15k')
 })
 
 test('formats tooltip values and preserves null and incomplete states', () => {
@@ -112,4 +115,23 @@ test('adapts X-axis tick density and Y-axis width for mobile and desktop viewpor
 
   const yWidthCompact = getYAxisWidth([{ total_income: 1500000 }], ['total_income'], 'VND', 340)
   assert.ok(yWidthCompact >= 34 && yWidthCompact <= 58)
+})
+
+test('selectVisiblePointLabelIndices reduces density on narrow screens and skips incomplete/null points', () => {
+  const sevenDays = Array.from({ length: 7 }, (_, i) => ({
+    income_per_hour: i === 3 ? null : (i + 1) * 20000,
+    income_per_hour_incomplete: i === 3,
+  }))
+  const desktopSet = selectVisiblePointLabelIndices(sevenDays, 'income_per_hour', 520)
+  assert.equal(desktopSet.has(3), false)
+  assert.equal(desktopSet.size, 6)
+
+  const thirtyDays = Array.from({ length: 30 }, (_, i) => ({
+    income_per_hour: (i + 1) * 10000,
+    income_per_hour_incomplete: false,
+  }))
+  const mobileSet = selectVisiblePointLabelIndices(thirtyDays, 'income_per_hour', 320)
+  assert.ok(mobileSet.size <= 8)
+  assert.equal(mobileSet.has(0), true)
+  assert.equal(mobileSet.has(29), true)
 })
