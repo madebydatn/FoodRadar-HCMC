@@ -12,13 +12,15 @@ export function hasNativeIOSBackGesture({
   userAgent = '',
   platform = '',
   maxTouchPoints = 0,
-  standalone = false,
 } = {}) {
   const isIOS =
     /iPad|iPhone|iPod/i.test(userAgent) ||
     (platform === 'MacIntel' && maxTouchPoints > 1)
 
-  return isIOS && !standalone
+  // iOS có vuốt cạnh Back gốc ở cả Safari lẫn PWA standalone. Nếu app tự gọi
+  // history.back() thêm một lần nữa, hai lần Back liên tiếp sẽ rời khỏi trang
+  // và tải lại toàn bộ ứng dụng (đã xác nhận bằng log trên iPhone PWA).
+  return isIOS
 }
 
 const INTERACTIVE_TAGS = new Set([

@@ -271,7 +271,7 @@ test('one completed gesture triggers one back even if touchend is repeated', () 
   controller.destroy()
 })
 
-test('uses native iOS browser back but keeps custom back in standalone PWA', () => {
+test('uses native iOS back gesture in both Safari and standalone PWA', () => {
   assert.equal(
     hasNativeIOSBackGesture({
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
@@ -290,7 +290,7 @@ test('uses native iOS browser back but keeps custom back in standalone PWA', () 
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)',
       standalone: true,
     }),
-    false
+    true
   )
   assert.equal(
     hasNativeIOSBackGesture({
