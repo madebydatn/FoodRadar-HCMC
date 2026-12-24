@@ -499,8 +499,8 @@ Ngay 2026-12-24 - NGUYEN NHAN GOC DA XAC NHAN (bang log tren iPhone PWA):
 - Mot lan vuot tao hai lan Back: (1) `history.back()` cua `edgeSwipeBack` tu trien khai, (2) cu chi Back goc cua iOS (iOS PWA standalone cung co vuot canh Back). Lan thu hai o entry dau tien nen roi khoi trang va tai lai app. Gia dinh cu "standalone khong co Back goc" la sai.
 - Sua: `hasNativeIOSBackGesture` tra ve true cho moi thiet bi iOS (ca standalone) nen `App.jsx` khong tao controller vuot tu trien khai tren iOS; Back goc di qua `popstate` -> `overlayBackManager` dong overlay. Android/desktop giu controller tu trien khai. Test cap nhat: 20 pass.
 - Cac thay doi truoc do trong `RestaurantMap.jsx` (invalidateSize co dieu kien) va `preventDefault` touchmove khong phai nguyen nhan; van giu.
-- TAM THOI: `frontend-react/src/features/map/mapDebug.js` + cac dong `dbg(...)` trong `RestaurantMap.jsx` (bat bang `?debug=map` hoac cham 5 lan goc tren-trai). Phai xoa sau khi xac nhan tren iPhone.
-- CHUA xac nhan tren iPhone sau ban sua nay.
+- Da xoa code debug tam (`mapDebug.js` va cac dong `dbg(...)` trong `RestaurantMap.jsx`).
+- Nguoi dung xac nhan tren iPhone PWA (2026-12-24): vuot canh trai dong Cau hinh xe khong con tai lai trang. Cac ca regression con lai (Dashboard, overlay khac, dang nhap/xuat) chua kiem tra co he thong.
 
 ### Lint issues can xu ly
 1. `App.jsx`, `MileageProvider.jsx` va `main.jsx` con cac React ESLint rule violations.
