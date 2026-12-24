@@ -29,9 +29,43 @@ if (typeof window !== 'undefined') {
   }, { passive: true })
 }
 
+const LOG_KEY = 'foodradar_debug_log'
+let prevLog = []
+let navType = ''
+
+function readLog() {
+  try { return JSON.parse(window.localStorage.getItem(LOG_KEY) || '[]') } catch { return [] }
+}
+
+// Nhật ký sống sót qua lần tải lại trang: dùng để biết điều gì xảy ra ngay trước khi reload.
+export function plog(msg) {
+  if (!isMapDebug()) return
+  const log = readLog()
+  log.push(`${new Date().toISOString().slice(14, 23)} ${msg} h=${window.history.length}`)
+  try { window.localStorage.setItem(LOG_KEY, JSON.stringify(log.slice(-14))) } catch { /* bỏ qua */ }
+}
+
 function render() {
   if (!panel) return
-  panel.textContent = Object.entries(stats).map(([k, v]) => `${k}: ${v}`).join('\n')
+  panel.textContent =
+    `nav:${navType}\n` +
+    Object.entries(stats).map(([k, v]) => `${k}: ${v}`).join('\n') +
+    '\n--- log trước đó ---\n' + prevLog.slice(-10).join('\n')
+}
+
+if (isMapDebug()) {
+  navType = performance.getEntriesByType?.('navigation')?.[0]?.type || '?'
+  prevLog = readLog()
+  window.localStorage.setItem(LOG_KEY, '[]')
+  plog(`LOAD ${navType}`)
+  for (const m of ['pushState', 'replaceState', 'back', 'forward', 'go']) {
+    const orig = window.history[m].bind(window.history)
+    window.history[m] = (...a) => { plog(`history.${m}`); return orig(...a) }
+  }
+  for (const n of ['popstate', 'pagehide', 'beforeunload', 'pageshow', 'blur', 'focus']) {
+    window.addEventListener(n, (e) => plog(`${n}${e.persisted ? '(bf)' : ''}`))
+  }
+  document.addEventListener('visibilitychange', () => plog(`vis.${document.hidden ? 'hidden' : 'visible'}`))
 }
 
 export function dbg(name) {
