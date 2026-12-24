@@ -1,46 +1,46 @@
-# FoodRadar HCMC - Tai lieu ban giao du an
+# FoodRadar HCMC - Tài liệu bàn giao dự án
 
-Cap nhat: 2026-12-09
-Branch hien tai: `main`
+Cập nhật: 2026-12-24
+Branch hiện tại: `main`
 Remote: `https://github.com/madebydatn/FoodRadar-HCMC.git`
-Trang tri deploy du kien: `https://madebydatn.github.io/FoodRadar-HCMC/`
+Trang triển khai (deploy) dự kiến: `https://madebydatn.github.io/FoodRadar-HCMC/`
 
-## 1. Tom tat du an
+## 1. Tóm tắt dự án
 
-FoodRadar HCMC la ung dung PWA frontend co ban do kham pha quan an TP. Ho Chi Minh va phan quan ly ca lam viec cho shipper.
+FoodRadar HCMC là ứng dụng PWA frontend có bản đồ khám phá quán ăn TP. Hồ Chí Minh và phần quản lý ca làm việc cho shipper.
 
-Hien tai co 4283 ban ghi trong `restaurants.json` (doan chiem 3.908.091 bytes tai thoi diem ban giao).
+Hiện có 4283 bản ghi trong `restaurants.json` (dung lượng 3.908.091 bytes tại thời điểm bàn giao).
 
-Ba phan chinh:
+Ba phần chính:
 
-1. **Frontend/website**: React 19, Vite 8, Leaflet va PWA.
-2. **Mileage API**: Cloudflare Workers, Cloudflare D1, PBKDF2, bearer session va quan ly admin.
-3. **Driver Dashboard**: modal tai xe voi Summary ca nhan va Demand aggregate.
+1. **Frontend/website**: React 19, Vite 8, Leaflet và PWA.
+2. **Mileage API**: Cloudflare Workers, Cloudflare D1, PBKDF2, bearer session và quản lý admin.
+3. **Driver Dashboard**: modal tài xế với Summary cá nhân và Demand aggregate.
 
-## 2. Nguoi dung va chuc nang
+## 2. Người dùng và chức năng
 
-### Kham pha quan an
-- Tai va loc `restaurants.json`.
-- Tim theo ten, dia chi, danh muc va am thuc.
-- Loc theo Dang mo, Da dong hoac Chua ro gio.
-- Trang thai duoc tinh tu `open_time`/`close_time`, ho tro gio qua dem.
-- Xem vi tri tren ban do, marker, popup va heatmap toan ban do voi 2 che do (`density` - Mat do, `demand` - Da tung nhan), khong loc theo ban kinh GPS, an marker nha hang khi bat heatmap va khoi phuc khi tat.
-- Lay vi tri hien tai cua nguoi dung.
-- Hien thi thoi tiet hien tai qua Open-Meteo.
-- Bat/tat che do sang/toi.
-- PWA co the cai tren man hinh va co cache ngoai tuyen co ban.
+### Khám phá quán ăn
+- Tải và lọc `restaurants.json`.
+- Tìm theo tên, địa chỉ, danh mục và ẩm thực.
+- Lọc theo Đang mở, Đã đóng hoặc Chưa rõ giờ.
+- Trạng thái được tính từ `open_time`/`close_time`, hỗ trợ giờ qua đêm.
+- Xem vị trí trên bản đồ, marker, popup và heatmap toàn bản đồ với 2 chế độ (`density` - Mật độ, `demand` - Đã từng nhận), không lọc theo bán kính GPS, ẩn marker nhà hàng khi bật heatmap và khôi phục khi tắt.
+- Lấy vị trí hiện tại của người dùng.
+- Hiển thị thời tiết hiện tại qua Open-Meteo.
+- Bật/tắt chế độ sáng/tối.
+- PWA có thể cài lên màn hình chính và có cache ngoại tuyến cơ bản.
 
 ### Shipper log
-- Dang ky, dang nhap, dang xuat va logout khi session het han/bi thu hoi.
-- Cau hinh ten xe, loai nhien lieu va muc tieu hao.
-- Bat dau ca voi so km bat dau.
-- Them/sua/xoa don hang voi tien don, thuong va tip.
-- Ket thuc ca voi km ket thuc.
-- Lay gia nhien lieu tu API, hoac cho phep gia nhien lieu thu cong theo luong xu ly hien co.
-- Xem lich su ca, khoang cach, nhien lieu va chi phi.
-- Admin xem thong ke, quan ly tai khoan, reset mat khau, khoa/mo khoa va xoa ca.
+- Đăng ký, đăng nhập, đăng xuất và logout khi session hết hạn/bị thu hồi.
+- Cấu hình tên xe, loại nhiên liệu và mức tiêu hao.
+- Bắt đầu ca với số km bắt đầu.
+- Thêm/sửa/xóa đơn hàng với tiền đơn, thưởng và tip.
+- Kết thúc ca với km kết thúc.
+- Lấy giá nhiên liệu từ API, hoặc cho phép giá nhiên liệu thủ công theo luồng xử lý hiện có.
+- Xem lịch sử ca, khoảng cách, nhiên liệu và chi phí.
+- Admin xem thống kê, quản lý tài khoản, reset mật khẩu, khóa/mở khóa và xóa ca.
 
-## 3. Cau truc thu muc
+## 3. Cấu trúc thư mục
 
 ```text
 FoodRadar-HCMC/
@@ -87,7 +87,7 @@ FoodRadar-HCMC/
 
 ## 4. Frontend
 
-### Cong nghe
+### Công nghệ
 - React 19.3
 - React DOM 19.3
 - Vite 8.3
@@ -96,24 +96,24 @@ FoodRadar-HCMC/
 - leaflet.heat 1.0.1
 - ESLint 10
 
-### Cau hinh deploy
+### Cấu hình deploy
 - Vite base path: `/FoodRadar-HCMC/`.
-- GitHub Actions build bang Node 22.
+- GitHub Actions build bằng Node 22.
 - Build output: `frontend-react/dist/`.
-- GitHub Pages nhan artifact tu workflow `.github/workflows/deploy.yml`.
-- Deploy tu dong khi push len `main`, hoac chay thu cong bang workflow dispatch.
+- GitHub Pages nhận artifact từ workflow `.github/workflows/deploy.yml`.
+- Deploy tự động khi push lên `main`, hoặc chạy thủ công bằng workflow dispatch.
 
-### Bien moi truong frontend
-- `VITE_MILEAGE_API_URL`: origin hoac base URL cua Mileage API, co the ket thuc bang `/api`.
-- Local `.env.local` hien tai:
+### Biến môi trường frontend
+- `VITE_MILEAGE_API_URL`: origin hoặc base URL của Mileage API, có thể kết thúc bằng `/api`.
+- Local `.env.local` hiện tại:
 
 ```text
 VITE_MILEAGE_API_URL=http://127.0.0.1:8787/api
 ```
 
-Bien nay phai duoc cau hinh trong GitHub Actions Variables cho build production.
+Biến này phải được cấu hình trong GitHub Actions Variables cho build production.
 
-### Chay local frontend
+### Chạy local frontend
 
 ```powershell
 cd D:\FoodRadar-HCMC\frontend-react
@@ -121,7 +121,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Mac dinh Vite dung tai `http://localhost:5173/FoodRadar-HCMC/`.
+Mặc định Vite dùng tại `http://localhost:5173/FoodRadar-HCMC/`.
 
 ### Build production
 
@@ -131,30 +131,30 @@ npm.cmd run build
 npm.cmd run preview
 ```
 
-### Du lieu quan an
-- File nguon nam tai thu muc goc `restaurants.json`.
-- Vite dev plugin phuc vu `/FoodRadar-HCMC/restaurants.json`.
-- Build plugin copy file nay vao `dist/restaurants.json`.
-- `restaurantService.js` chi nhan cac ban ghi co latitude/longitude hop le.
+### Dữ liệu quán ăn
+- File nguồn nằm tại thư mục gốc `restaurants.json`.
+- Vite dev plugin phục vụ `/FoodRadar-HCMC/restaurants.json`.
+- Build plugin copy file này vào `dist/restaurants.json`.
+- `restaurantService.js` chỉ nhận các bản ghi có latitude/longitude hợp lệ.
 
-Khi cap nhat du lieu:
-1. Sao luu file cu.
-2. Xac minh JSON hop le.
-3. Kiem tra cac toa do nam trong [-90, 90] va [-180, 180].
-4. Build va deploy lai frontend.
+Khi cập nhật dữ liệu:
+1. Sao lưu file cũ.
+2. Xác minh JSON hợp lệ.
+3. Kiểm tra các tọa độ nằm trong [-90, 90] và [-180, 180].
+4. Build và deploy lại frontend.
 
 ## 5. Cloudflare Worker/API
 
-### Cau hinh
+### Cấu hình
 - `cloudflare/wrangler.toml`
 - Worker name: `foodradar-mileage-api`
 - Binding D1: `DB`
 - Database name: `foodradar-mileage`
 - Migration directory: `cloudflare/migrations`
-- D1 database ID hien tai nam trong `wrangler.toml`.
+- D1 database ID hiện tại nằm trong `wrangler.toml`.
 
 ### API base
-- Cac route hien tai co tien to `/api`.
+- Các route hiện tại có tiền tố `/api`.
 - Health check: `GET /api/health`
 - Auth: `/api/auth/register`, `/api/auth/login`, `/api/auth/me`, `/api/auth/logout`
 - Vehicle: `/api/vehicle`
@@ -165,29 +165,29 @@ Khi cap nhat du lieu:
 - Dashboard: `GET /api/dashboard/summary?period=7d`, `GET /api/dashboard/demand?period=30d`
 
 ### Dashboard
-- Dashboard mo bang modal toan man hinh, khong tao route moi.
-- Summary yeu cau Bearer token va chi tra du lieu cua tai khoan trong session.
-- Demand yeu cau Bearer token va chi tra aggregate; khong tra user ID hoac toa do.
-- Cac order rows the hien thu nhap da ghi nhan; schema hien tai khong xac nhan da nhap du moi don.
-- Shift completed khong co order rows co thu nhap chua xac dinh, khong mac dinh bang 0.
-- API response khong duoc cache; Worker dat `Cache-Control: no-store`.
+- Dashboard mở bằng modal toàn màn hình, không tạo route mới.
+- Summary yêu cầu Bearer token và chỉ trả dữ liệu của tài khoản trong session.
+- Demand yêu cầu Bearer token và chỉ trả aggregate; không trả user ID hoặc tọa độ.
+- Các order rows thể hiện thu nhập đã ghi nhận; schema hiện tại không xác nhận đã nhập đủ mọi đơn.
+- Shift completed không có order rows có thu nhập chưa xác định, không mặc định bằng 0.
+- API response không được cache; Worker đặt `Cache-Control: no-store`.
 
 ### Authentication
-- Mat khau dung PBKDF2-SHA256 voi 100.000 iterations va salt ngau nhien.
-- Session dung bearer token, token goc khong luu trong database; chi luu hash.
-- Session TTL: 7 ngay.
-- Session co the bi revoked khi logout, het han hoac thay doi/reset tai khoan.
-- Bo loc CORS lay origin tu `FRONTEND_ORIGINS`.
-- Local allowed origin mac dinh cho frontend: `http://localhost:5173`.
+- Mật khẩu dùng PBKDF2-SHA256 với 100.000 iterations và salt ngẫu nhiên.
+- Session dùng bearer token, token gốc không lưu trong database; chỉ lưu hash.
+- Session TTL: 7 ngày.
+- Session có thể bị revoked khi logout, hết hạn hoặc thay đổi/reset tài khoản.
+- Bộ lọc CORS lấy origin từ `FRONTEND_ORIGINS`.
+- Local allowed origin mặc định cho frontend: `http://localhost:5173`.
 
-### Chay local API
+### Chạy local API
 
 ```powershell
 cd D:\FoodRadar-HCMC\cloudflare
 npx wrangler dev
 ```
 
-Neu command chua co Wrangler, cai tam thoi bang:
+Nếu command chưa có Wrangler, cài tạm thời bằng:
 
 ```powershell
 npm.cmd exec --package wrangler -- wrangler dev
@@ -195,19 +195,19 @@ npm.cmd exec --package wrangler -- wrangler dev
 
 ### Migration D1
 
-Chay tu thu muc `cloudflare`:
+Chạy từ thư mục `cloudflare`:
 
 ```powershell
 npx wrangler d1 migrations apply foodradar-mileage
 ```
 
-Kiem tra migration local neu can:
+Kiểm tra migration local nếu cần:
 
 ```powershell
 npx wrangler d1 migrations apply foodradar-mileage --local
 ```
 
-Thu tu migration bat buoc:
+Thứ tự migration bắt buộc:
 1. `0001_initial_schema.sql`
 2. `0002_vehicle_fuel_cost.sql`
 3. `0003_shipper_orders.sql`
@@ -220,52 +220,52 @@ cd D:\FoodRadar-HCMC\cloudflare
 npx wrangler deploy
 ```
 
-Truoc deploy, dam bao da dang nhap Cloudflare va quyen truy cap dung account/database.
+Trước deploy, đảm bảo đã đăng nhập Cloudflare và quyền truy cập đúng account/database.
 
 ## 6. Database
 
-### Bang
-- `users`: tai khoan, role va trang thai.
-- `sessions`: bearer session, expiry va revoke state.
-- `shifts`: ca lam viec, km, khoang cach va snapshot chi phi nhien lieu.
-- `audit_logs`: lich su hanh dong quan tri.
-- `rate_limits`: gioi han thao tac dang nhap/bootstrap.
-- `user_vehicles`: cau hinh xe mac dinh cua tung nguoi dung.
-- `shift_orders`: tien don, thuong, tip va tong thu nhap cua tung ca.
-- `order_location_reports`: cac luot ghi nhan vi tri da lam tron theo grid.
+### Bảng
+- `users`: tài khoản, role và trạng thái.
+- `sessions`: bearer session, expiry và revoke state.
+- `shifts`: ca làm việc, km, khoảng cách và snapshot chi phí nhiên liệu.
+- `audit_logs`: lịch sử hành động quản trị.
+- `rate_limits`: giới hạn thao tác đăng nhập/bootstrap.
+- `user_vehicles`: cấu hình xe mặc định của từng người dùng.
+- `shift_orders`: tiền đơn, thưởng, tip và tổng thu nhập của từng ca.
+- `order_location_reports`: các lượt ghi nhận vị trí đã làm tròn theo grid.
 
-### Quan he quan trong
+### Quan hệ quan trọng
 - `shifts.user_id -> users.id`
 - `sessions.user_id -> users.id`
 - `user_vehicles.user_id -> users.id`
 - `shift_orders.shift_id -> shifts.id`
 
-Xoa shift khong the thuc hien neu con shift_orders vi foreign key dung `ON DELETE RESTRICT`; phai xoa/xu ly don lien quan theo luong API hien co truoc.
+Xóa shift không thể thực hiện nếu còn shift_orders vì foreign key dùng `ON DELETE RESTRICT`; phải xóa/xử lý đơn liên quan theo luồng API hiện có trước.
 
-## 7. Tich hop ben ngoai
+## 7. Tích hợp bên ngoài
 
-- **Open-Meteo**: lay nhiet do va weather code; refresh moi 10 phut.
-- **Geoapify**: cung cap tile va API key duoc khai bao trong frontend source.
-- **Leaflet/Leaflet.heat**: ban do va heatmap.
-- **Shopee CDN**: lay anh banner/logo tu ID du lieu quan an.
-- **API gia xang dau**: `https://xangdau.nhatkhanhtech.com/api/fuel-prices/giaxanghomnay`
+- **Open-Meteo**: lấy nhiệt độ và weather code; refresh mỗi 10 phút.
+- **Geoapify**: cung cấp tile và API key được khai báo trong frontend source.
+- **Leaflet/Leaflet.heat**: bản đồ và heatmap.
+- **Shopee CDN**: lấy ảnh banner/logo từ ID dữ liệu quán ăn.
+- **API giá xăng dầu**: `https://xangdau.nhatkhanhtech.com/api/fuel-prices/giaxanghomnay`
 - **GitHub Pages**: host frontend.
-- **Cloudflare Workers/D1**: host API va du lieu mileage.
+- **Cloudflare Workers/D1**: host API và dữ liệu mileage.
 
-## 8. Secrets va cau hinh can bao ve
+## 8. Secrets và cấu hình cần bảo vệ
 
-Khong commit cac gia tri sau:
+Không commit các giá trị sau:
 - `FUEL_QUOTE_SECRET`
 - `BOOTSTRAP_SECRET`
 - Cloudflare account credentials/token
-- Geoapify API key neu muon giu rieng va rotate
-- `VITE_MILEAGE_API_URL` neu deployment thay doi va duoc xem la thong tin nhay cam
+- Geoapify API key nếu muốn giữ riêng và rotate
+- `VITE_MILEAGE_API_URL` nếu deployment thay đổi và được xem là thông tin nhạy cảm
 
-Cloudflare secrets hien tai duoc tham chieu boi ma nguon:
+Cloudflare secrets hiện tại được tham chiếu bởi mã nguồn:
 - `FUEL_QUOTE_SECRET`
 - `BOOTSTRAP_SECRET`
 
-Cau hinh bang Wrangler:
+Cấu hình bằng Wrangler:
 
 ```powershell
 cd D:\FoodRadar-HCMC\cloudflare
@@ -273,281 +273,280 @@ npx wrangler secret put FUEL_QUOTE_SECRET
 npx wrangler secret put BOOTSTRAP_SECRET
 ```
 
-Local secret nam trong `cloudflare/.dev.vars`, file nay da duoc ignore boi Git. Ban giao can thay doi cac gia tri test/demo truoc khi su dung production; khong doc lai secret qua tai lieu nay hay log.
+Local secret nằm trong `cloudflare/.dev.vars`, file này đã được ignore bởi Git. Bàn giao cần thay đổi các giá trị test/demo trước khi sử dụng production; không đọc lại secret qua tài liệu này hay log.
 
-## 9. Trang thai kiem tra hien tai
+## 9. Trạng thái kiểm tra hiện tại
 
-Ngay 2026-12-23 (toi uu vong doi iOS PWA, tach dong ho va cap nhat marker incremental):
-- Nguyen nhan da xac minh:
-  - `App.jsx` chay `setInterval(..., 1000)` cap nhat `currentTime` moi giay, khien toan bo `<App />` (gom danh sach ~4.283 quan va `<RestaurantMap>`) re-render moi giay.
-  - `RestaurantMap.jsx` chay `markersLayer.current.clearLayers()` va tao lai toan bo ~4.283 marker + popup + listener moi khi `restaurants` doi identity (moi 60s khi `statusTime` cap nhat); effect chon quan cung phu thuoc `[restaurants]` nen bi `map.closePopup()` va `map.stop()` moi phut.
-  - Chua co co che tam dung timer khi xuong nen, phuc hoi kich thuoc/layer Leaflet khi quay lai foreground, hay luu/khoi phuc trang thai giao dien khi iOS WebKit giai phong tien trinh.
-- Thay doi da thuc hien:
-  - Them `frontend-react/src/features/navigation/pwaLifecycle.js` & `pwaLifecycle.test.js`: `getMsUntilNextMinute` can chinh dung moc dau phut, `formatVietnamClockHHmm` (`HH:mm`), `shouldRefreshStatus`, va `loadPersistedUiState`/`savePersistedUiState` (luu `search`, `status`, `selectedRestaurantId`, `mapCenter`, `mapZoom`, `showHeatmap`, `heatMode` vao `localStorage`, khong luu du lieu nhay cam).
-  - Them `frontend-react/src/components/HeaderClock.jsx` (`memo`): quan ly dong ho `HH:mm` doc lap bang `setTimeout` den dau phut tiep theo, tam dung khi `document.hidden`, dong bo ngay khi quay lai foreground (`visibilitychange`, `pageshow`, `focus`, `online`) va chi `setNow` khi doi phut.
-  - Cap nhat `frontend-react/src/App.jsx`: dung `<HeaderClock />` (loai bo re-render moi giay cua `App`), tam dung timer `statusTime` khi an va dong bo lai theo thoi gian thuc khi quay lai foreground, luu/khoi phuc `search`, `status`, `selectedRestaurantId`.
-  - Cap nhat `frontend-react/src/features/map/RestaurantMap.jsx`: cap nhat marker incremental trong `markersById` (chi tao/xoa marker khi ID thay doi, chi doi style/badge khi `operatingStatus` doi, giu nguyen highlight quan dang chon), bo `restaurants` khoi dependency cua effect chon quan, luu/khoi phuc `mapCenter`/`mapZoom`/`showHeatmap`/`heatMode`, va them `recoverMapOnForeground` goi `map.invalidateSize({ pan: false })` + kiem tra gan lai tile/markers/heatmap/GPS layer neu bi tach khi quay lai foreground (khong reload trang).
-- Ket qua kiem thu va build:
-  - `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **54 pass, 0 fail** (gom 4 test moi trong `pwaLifecycle.test.js`).
+Ngày 2026-12-23 (tối ưu vòng đời iOS PWA, tách đồng hồ và cập nhật marker incremental):
+- Nguyên nhân đã xác minh:
+  - `App.jsx` chạy `setInterval(..., 1000)` cập nhật `currentTime` mỗi giây, khiến toàn bộ `<App />` (gồm danh sách ~4.283 quán và `<RestaurantMap>`) re-render mỗi giây.
+  - `RestaurantMap.jsx` chạy `markersLayer.current.clearLayers()` và tạo lại toàn bộ ~4.283 marker + popup + listener mỗi khi `restaurants` đổi identity (mỗi 60s khi `statusTime` cập nhật); effect chọn quán cũng phụ thuộc `[restaurants]` nên bị `map.closePopup()` và `map.stop()` mỗi phút.
+  - Chưa có cơ chế tạm dừng timer khi xuống nền, phục hồi kích thước/layer Leaflet khi quay lại foreground, hay lưu/khôi phục trạng thái giao diện khi iOS WebKit giải phóng tiến trình.
+- Thay đổi đã thực hiện:
+  - Thêm `frontend-react/src/features/navigation/pwaLifecycle.js` & `pwaLifecycle.test.js`: `getMsUntilNextMinute` căn chỉnh đúng mốc đầu phút, `formatVietnamClockHHmm` (`HH:mm`), `shouldRefreshStatus`, và `loadPersistedUiState`/`savePersistedUiState` (lưu `search`, `status`, `selectedRestaurantId`, `mapCenter`, `mapZoom`, `showHeatmap`, `heatMode` vào `localStorage`, không lưu dữ liệu nhạy cảm).
+  - Thêm `frontend-react/src/components/HeaderClock.jsx` (`memo`): quản lý đồng hồ `HH:mm` độc lập bằng `setTimeout` đến đầu phút tiếp theo, tạm dừng khi `document.hidden`, đồng bộ ngay khi quay lại foreground (`visibilitychange`, `pageshow`, `focus`, `online`) và chỉ `setNow` khi đổi phút.
+  - Cập nhật `frontend-react/src/App.jsx`: dùng `<HeaderClock />` (loại bỏ re-render mỗi giây của `App`), tạm dừng timer `statusTime` khi ẩn và đồng bộ lại theo thời gian thực khi quay lại foreground, lưu/khôi phục `search`, `status`, `selectedRestaurantId`.
+  - Cập nhật `frontend-react/src/features/map/RestaurantMap.jsx`: cập nhật marker incremental trong `markersById` (chỉ tạo/xóa marker khi ID thay đổi, chỉ đổi style/badge khi `operatingStatus` đổi, giữ nguyên highlight quán đang chọn), bỏ `restaurants` khỏi dependency của effect chọn quán, lưu/khôi phục `mapCenter`/`mapZoom`/`showHeatmap`/`heatMode`, và thêm `recoverMapOnForeground` gọi `map.invalidateSize({ pan: false })` + kiểm tra gắn lại tile/markers/heatmap/GPS layer nếu bị tách khi quay lại foreground (không reload trang).
+- Kết quả kiểm thử và build:
+  - `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **54 pass, 0 fail** (gồm 4 test mới trong `pwaLifecycle.test.js`).
   - `npm.cmd exec -- eslint src/components/HeaderClock.jsx src/features/map/RestaurantMap.jsx src/features/navigation/pwaLifecycle.js src/features/navigation/pwaLifecycle.test.js`: **0 errors, 0 warnings**.
   - `npm.cmd run build`: **pass** (`✓ built in 875ms`, 648 modules transformed).
-- Chua kiem chung tren iPhone that: chua thu nghiem PWA Standalone tren thiet bi iOS vat ly (chuyen qua lai ShopeeFood Driver / TikTok, nen lau, mat mang khi o nen, hoac iOS WebKit kill tien trinh) nen khong tuyen bo da khac phuc hoan toan loi man hinh den iOS.
+- Chưa kiểm chứng trên iPhone thật: chưa thử nghiệm PWA Standalone trên thiết bị iOS vật lý (chuyển qua lại ShopeeFood Driver / TikTok, để nền lâu, mất mạng khi ở nền, hoặc iOS WebKit kill tiến trình) nên không tuyên bố đã khắc phục hoàn toàn lỗi màn hình đen iOS.
 
-Ngay 2026-12-23 (doi Thu nhap/gio thanh Thuc nhan/gio va cai thien nhan bieu do):
-- Cong thuc moi cua **Thực nhận/giờ**: `SUM(income_after_fuel) / SUM(valid_shift_hours)` (trong do `income_after_fuel = getIncome(row) - Number(row.fuel_cost)`), dung chung quy tac `income_after_fuel` hien co, khong tinh trung binh cong tung ca va giu nguyen gia tri am neu thuc nhan am.
-- Quy tac du lieu hop le & coverage: chi tinh ca `completed` co du thu nhap hop le, chi phi nhien lieu (`fuel_cost` khong null/undefined), va `started_at`/`ended_at` hop le voi `ended_at > started_at`. Ca thieu xang, thieu timestamp, thoi luong `<= 0` hoac `active` bi loai khoi phep tinh va phan anh dung trong `coverage`; ngay khong co ca giu la `0` (khac voi ngay co ca nhung thieu du lieu la `null` / `incomplete`).
-- Thay doi backend (`cloudflare/worker/src/dashboard.js`):
-  - `buildEfficiency`: cap nhat `income_per_hour` su dung `afterFuelAndHours` va `getAfterFuel`, tra ve `total_after_fuel` va `total_hours`.
-  - `summarizeDaily`: cap nhat `income_per_hour_total_after_fuel` dong bo voi API va frontend cho ca 4 bo loc `today`, `7d`, `30d`, `month` theo gio Viet Nam (`+07:00`).
-- Thay doi frontend:
-  - `frontend-react/src/features/dashboard/DashboardModal.jsx`: doi nhan KPI, tieu de bieu do, legend, tooltip thanh `Thực nhận/giờ`, `Thực nhận/giờ theo ngày`, `Tổng thực nhận`, `Tổng giờ làm việc` (`VND/giờ`); bat `showPointLabels: true` cho bieu do `Thực nhận/giờ theo ngày`.
-  - `frontend-react/src/features/dashboard/incomeChartData.js`: cap nhat `prepareDailyHourlyIncomeData` dung `income_per_hour_total_after_fuel`.
-  - `frontend-react/src/features/dashboard/chartFormatters.js` & `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`: them `selectVisiblePointLabelIndices` va `<LabelList>` hien thi nhan gia tri rut gon (`85k`, `-15k`, `1,2 tr`) tu giam mat do tren man hinh hep (`320-430px`), co `stroke` nen de doc tren Light/Dark Mode va ne mep tren/trai/phai.
-- Test da viet va ket qua thuc te:
-  - `cloudflare/worker/test/dashboard.test.js`: kiem tra 1 ca (180k/2h = 90k/h), 2 ca (400k/5h = 80k/h), tru xang 1 lan, thieu xang, thieu/0/am timestamp, `active`, thuc nhan am (-15k/h), ngay rong vs thieu du lieu, va `handleDashboardSummary` qua SQLite voi `today`/`7d`/`30d`/`month`. Ket qua `node --test test/*.test.js`: **35 pass, 0 fail**.
-  - `frontend-react/src/features/dashboard/chartFormatters.test.js` & `incomeChartData.test.js`: kiem tra so am/nho/lon, `selectVisiblePointLabelIndices` giam mat do tren 320px/30 ngay va bo qua `null`/`incomplete`, `prepareDailyHourlyIncomeData`. Ket qua `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **50 pass, 0 fail**.
-  - ESLint tren cac file Dashboard sua/them: **0 errors, 0 warnings**.
+Ngày 2026-12-23 (đổi Thu nhập/giờ thành Thực nhận/giờ và cải thiện nhãn biểu đồ):
+- Công thức mới của **Thực nhận/giờ**: `SUM(income_after_fuel) / SUM(valid_shift_hours)` (trong đó `income_after_fuel = getIncome(row) - Number(row.fuel_cost)`), dùng chung quy tắc `income_after_fuel` hiện có, không tính trung bình cộng từng ca và giữ nguyên giá trị âm nếu thực nhận âm.
+- Quy tắc dữ liệu hợp lệ & coverage: chỉ tính ca `completed` có đủ thu nhập hợp lệ, chi phí nhiên liệu (`fuel_cost` không null/undefined), và `started_at`/`ended_at` hợp lệ với `ended_at > started_at`. Ca thiếu xăng, thiếu timestamp, thời lượng `<= 0` hoặc `active` bị loại khỏi phép tính và phản ánh đúng trong `coverage`; ngày không có ca giữ là `0` (khác với ngày có ca nhưng thiếu dữ liệu là `null` / `incomplete`).
+- Thay đổi backend (`cloudflare/worker/src/dashboard.js`):
+  - `buildEfficiency`: cập nhật `income_per_hour` sử dụng `afterFuelAndHours` và `getAfterFuel`, trả về `total_after_fuel` và `total_hours`.
+  - `summarizeDaily`: cập nhật `income_per_hour_total_after_fuel` đồng bộ với API và frontend cho cả 4 bộ lọc `today`, `7d`, `30d`, `month` theo giờ Việt Nam (`+07:00`).
+- Thay đổi frontend:
+  - `frontend-react/src/features/dashboard/DashboardModal.jsx`: đổi nhãn KPI, tiêu đề biểu đồ, legend, tooltip thành `Thực nhận/giờ`, `Thực nhận/giờ theo ngày`, `Tổng thực nhận`, `Tổng giờ làm việc` (`VND/giờ`); bật `showPointLabels: true` cho biểu đồ `Thực nhận/giờ theo ngày`.
+  - `frontend-react/src/features/dashboard/incomeChartData.js`: cập nhật `prepareDailyHourlyIncomeData` dùng `income_per_hour_total_after_fuel`.
+  - `frontend-react/src/features/dashboard/chartFormatters.js` & `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`: thêm `selectVisiblePointLabelIndices` và `<LabelList>` hiển thị nhãn giá trị rút gọn (`85k`, `-15k`, `1,2 tr`) tự giảm mật độ trên màn hình hẹp (`320-430px`), có `stroke` nền để đọc trên Light/Dark Mode và né mép trên/trái/phải.
+- Test đã viết và kết quả thực tế:
+  - `cloudflare/worker/test/dashboard.test.js`: kiểm tra 1 ca (180k/2h = 90k/h), 2 ca (400k/5h = 80k/h), trừ xăng 1 lần, thiếu xăng, thiếu/0/âm timestamp, `active`, thực nhận âm (-15k/h), ngày rỗng vs thiếu dữ liệu, và `handleDashboardSummary` qua SQLite với `today`/`7d`/`30d`/`month`. Kết quả `node --test test/*.test.js`: **35 pass, 0 fail**.
+  - `frontend-react/src/features/dashboard/chartFormatters.test.js` & `incomeChartData.test.js`: kiểm tra số âm/nhỏ/lớn, `selectVisiblePointLabelIndices` giảm mật độ trên 320px/30 ngày và bỏ qua `null`/`incomplete`, `prepareDailyHourlyIncomeData`. Kết quả `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **50 pass, 0 fail**.
+  - ESLint trên các file Dashboard sửa/thêm: **0 errors, 0 warnings**.
   - `npm.cmd run build`: **pass** (`✓ built in 891ms`, 646 modules transformed).
-- Noi dung chua kiem thu thuc te: chua kiem thu truc quan tren trinh duyet voi tai khoan dang nhap that o cac kich thuoc `320px`, `375px`, `390px`, `430px`, desktop `>=1024px` (Light/Dark Mode) va chua kiem thu tren iPhone/Safari iOS that.
-- Trang thai: da sua va kiem thu unit test/lint/build local tren `main`; khong commit, push, merge hay deploy.
+- Nội dung chưa kiểm thử thực tế: chưa kiểm thử trực quan trên trình duyệt với tài khoản đăng nhập thật ở các kích thước `320px`, `375px`, `390px`, `430px`, desktop `>=1024px` (Light/Dark Mode) và chưa kiểm thử trên iPhone/Safari iOS thật.
+- Trạng thái: đã sửa và kiểm thử unit test/lint/build local trên `main`; không commit, push, merge hay deploy.
 
-Ngay 2026-12-23 (bo sung Thu nhap trung binh/gio vao Dashboard):
-- Doi chieu `git fetch origin main`: local `main` va `origin/main` khop nhau (`0 0`), chi chua cac thay doi local chua commit tu task cai thien nhan bieu do Dashboard ngay 2026-12-23.
+Ngày 2026-12-23 (bổ sung Thu nhập trung bình/giờ vào Dashboard):
+- Đối chiếu `git fetch origin main`: local `main` và `origin/main` khớp nhau (`0 0`), chỉ chứa các thay đổi local chưa commit từ task cải thiện nhãn biểu đồ Dashboard ngày 2026-12-23.
 - Backend (`cloudflare/worker/src/dashboard.js`):
-  - Them `getShiftHours(row)` tinh thoi gian lam viec theo gio tu `started_at` va `ended_at` cua ca `completed` hop le; loai tru ca thieu moc thoi gian, thoi luong `<= 0` hoac timestamp khong hop le.
-  - Bo sung `efficiency.income_per_hour` (`value`, `unit: 'VND/giờ'`, `coverage`, `total_income`, `total_hours`) tinh bang `Tong thu nhap / Tong so gio lam viec` (khong lay trung binh cong tung ca).
-  - Bo sung vao `summarizeDaily`: `income_per_hour`, `income_per_hour_total_income`, `income_per_hour_total_hours`, `income_per_hour_coverage` theo tung ngay mui gio Viet Nam (`+07:00`), dong bo voi ca 4 bo loc (`today`, `7d`, `30d`, `month`).
+  - Thêm `getShiftHours(row)` tính thời gian làm việc theo giờ từ `started_at` và `ended_at` của ca `completed` hợp lệ; loại trừ ca thiếu mốc thời gian, thời lượng `<= 0` hoặc timestamp không hợp lệ.
+  - Bổ sung `efficiency.income_per_hour` (`value`, `unit: 'VND/giờ'`, `coverage`, `total_income`, `total_hours`) tính bằng `Tổng thu nhập / Tổng số giờ làm việc` (không lấy trung bình cộng từng ca).
+  - Bổ sung vào `summarizeDaily`: `income_per_hour`, `income_per_hour_total_income`, `income_per_hour_total_hours`, `income_per_hour_coverage` theo từng ngày múi giờ Việt Nam (`+07:00`), đồng bộ với cả 4 bộ lọc (`today`, `7d`, `30d`, `month`).
 - Frontend:
-  - Them `prepareDailyHourlyIncomeData` trong `frontend-react/src/features/dashboard/incomeChartData.js` (giu ngay khong co ca la `0`, ngay co ca thieu du lieu la `null` + `income_per_hour_incomplete: true`).
-  - Bo sung `getTooltipExtras` trong `frontend-react/src/features/dashboard/components/AreaLineChart.jsx` de tooltip hien thi day du ngay, thu nhap trung binh/gio, tong thu nhap va tong gio lam viec.
-  - Bo sung the KPI `Thu nhập trung bình/giờ` (`VND/giờ`) va bieu do `Thu nhập trung bình/giờ theo ngày` trong muc `Hiệu quả công việc` cua `frontend-react/src/features/dashboard/DashboardModal.jsx`, cap nhat luoi `.dashboard-efficiency-grid` sang 3 cot tren desktop trong `frontend-react/src/features/dashboard/dashboard.css`.
-- Test da viet va ket qua thuc te:
-  - `cloudflare/worker/test/dashboard.test.js`: them 4 test cases (tong thu nhap / tong gio, loai tru ca thieu/khong hop le/active, tinh doc lap theo ngay & phan biet ngay rong voi thieu du lieu, va `handleDashboardSummary` qua SQLite voi `today`/`7d`/`30d`/`month` theo gio Viet Nam). Ket qua `node --test test/*.test.js`: **35 pass, 0 fail**.
-  - `frontend-react/src/features/dashboard/incomeChartData.test.js`: them test `prepareDailyHourlyIncomeData`. Ket qua `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **49 pass, 0 fail**.
-  - ESLint tren cac file Dashboard sua/them: **0 errors, 0 warnings**.
+  - Thêm `prepareDailyHourlyIncomeData` trong `frontend-react/src/features/dashboard/incomeChartData.js` (giữ ngày không có ca là `0`, ngày có ca thiếu dữ liệu là `null` + `income_per_hour_incomplete: true`).
+  - Bổ sung `getTooltipExtras` trong `frontend-react/src/features/dashboard/components/AreaLineChart.jsx` để tooltip hiển thị đầy đủ ngày, thu nhập trung bình/giờ, tổng thu nhập và tổng giờ làm việc.
+  - Bổ sung thẻ KPI `Thu nhập trung bình/giờ` (`VND/giờ`) và biểu đồ `Thu nhập trung bình/giờ theo ngày` trong mục `Hiệu quả công việc` của `frontend-react/src/features/dashboard/DashboardModal.jsx`, cập nhật lưới `.dashboard-efficiency-grid` sang 3 cột trên desktop trong `frontend-react/src/features/dashboard/dashboard.css`.
+- Test đã viết và kết quả thực tế:
+  - `cloudflare/worker/test/dashboard.test.js`: thêm 4 test cases (tổng thu nhập / tổng giờ, loại trừ ca thiếu/không hợp lệ/active, tính độc lập theo ngày & phân biệt ngày rỗng với thiếu dữ liệu, và `handleDashboardSummary` qua SQLite với `today`/`7d`/`30d`/`month` theo giờ Việt Nam). Kết quả `node --test test/*.test.js`: **35 pass, 0 fail**.
+  - `frontend-react/src/features/dashboard/incomeChartData.test.js`: thêm test `prepareDailyHourlyIncomeData`. Kết quả `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js`: **49 pass, 0 fail**.
+  - ESLint trên các file Dashboard sửa/thêm: **0 errors, 0 warnings**.
   - `npm.cmd run build`: **pass** (`✓ built in 865ms`, 646 modules transformed).
-- Trang thai: da sua va kiem thu local tren `main`; khong commit, push, merge hay deploy.
+- Trạng thái: đã sửa và kiểm thử local trên `main`; không commit, push, merge hay deploy.
 
-Ngay 2026-12-23 (cai thien nhan va kha nang doc bieu do Dashboard):
-- Xac nhan repository `D:\FoodRadar-HCMC`, branch `main`, commit nen `16fb8e1`, worktree sach truoc khi sua. Recharts dang cai: `3.11.3`.
-- Muc tieu: ra soat va cai thien toan bo nhan truc X, truc Y, Tooltip, Legend va ma tran Thu x gio tren Dashboard (uu tien iPhone/iOS, giu nguyen logic nghiep vu, khong doi cong thuc, khong chuyen `null` thanh `0`, khong noi xuyen qua du lieu thieu).
-- Cac van de da xac minh trong source:
-  - Truc X (`AreaLineChart.jsx`): `minTickGap={24}` co dinh va thieu `padding`/`margin.right` phu hop khien nhan o hai dau de bi cat tren man hinh hep; bieu do theo gio (`0:00`..`23:00`) va 30 ngay de chong nhan tren mobile; tuan 1 ngay (`7/12–7/12`) lap ngay khong can thiet.
-  - Truc Y (`AreaLineChart.jsx`): `width={64}` voi `formatCurrency(value, '')` chiem nhieu dien tich tren mobile va de cat so lon; thieu `allowDecimals={false}` cho don vi `luot` (co the sinh moc thap phan nhu `0,5`); chua co chi bao don vi truc Y tren khung bieu do.
-  - Tooltip (`AreaLineChart.jsx`): bieu do ngay, gio, thu chua format tieu de tieng Viet (hien tho ISO date, so gio `14` hoac so thu `1..7`); dung mau chu theo `item.color` (nhu `#f59e0b`) gay do tuong phan thap tren Light/Dark Mode; thieu `allowEscapeViewBox`/`maxWidth` de tran viewport mobile.
-  - Legend (`AreaLineChart.jsx` & `DashboardModal.jsx`): nhan `Chi phi` chua ro la `Chi phi nhien lieu`; `flex-wrap: nowrap` phai cuon ngang khi co nhieu chuoi.
-  - Ma tran Thu x gio (`DemandMatrix.jsx`): `title` va `aria-label` dung `${weekday}` so (`1..7`) thay vi `Thu 2..Chu nhat`; chua co thao tac cham xem chi tiet o tren iPhone; co chu `9px` nho tren mobile.
-- Thay doi da thuc hien:
-  - Them `frontend-react/src/features/dashboard/chartFormatters.js` chua cac helper thuan tuy: `formatShortDate`, `formatFullDate`, `formatWeekdayLabel`, `formatHourLabel`, `formatWeekTickLabel`, `formatCompactVnd`, `formatYAxisTick`, `formatChartValue`, `formatTooltipSeriesEntry`, `formatDefaultTooltipTitle`, `getYAxisWidth`, `getXAxisConfig`.
-  - Cap nhat `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`: do chieu rong thuc te qua `ResizeObserver` de tu dieu chinh mat do truc X (`ticks` theo gio `0h/6h/12h/18h/23h` tren mobile, `preserveStartEnd` + `minTickGap` cho ngay/tuan, `interval={0}` cho `T2..CN`), `width` truc Y dong (`34-58px`) voi don vi gon `k`/`tr` va `allowDecimals={unit !== 'luot'}`, hien nhan `Don vi: ...`, Tooltip co tieu de tieng Viet day du, color swatch + chu tuong phan cao cho Light/Dark Mode, gioi han `allowEscapeViewBox={{ x: false, y: false }}` va `maxWidth`, giu nguyen `filterNull={false}`, `connectNulls={false}` va trang thai `Chưa đủ dữ liệu` / `Chưa xác định`.
-  - Cap nhat `frontend-react/src/features/dashboard/components/DemandMatrix.jsx`: sua `title`/`aria-label` sang `Thứ 2`..`Chủ nhật`, them trang thai cham/chon o tren mobile va thang cuong do `Ít` – `Nhiều`.
-  - Cap nhat `frontend-react/src/features/dashboard/DashboardModal.jsx`: doi nhan chuoi `Chi phí` thanh `Chi phí nhiên liệu`, truyen `isWeekly={isWeeklyIncomeChart}` cho bieu do thu nhap theo tuan va dung formatter thong nhat.
-  - Cap nhat `frontend-react/src/features/dashboard/dashboard.css`: bo cuc `.dashboard-chart-header` / `.dashboard-chart-legend` (`flex-wrap: wrap`), `.dashboard-chart-unit`, `.dashboard-chart-tooltip-*` an toan viewport & Light/Dark Mode, nang co chu ma tran len `11px` va style `.dashboard-matrix-footer`.
-- Test da viet: `frontend-react/src/features/dashboard/chartFormatters.test.js` (7 test cases: ngay, tuan full/partial, gio/thu, gia tri lon/nho/0/null, incomplete, tooltip nhieu chuoi, mat do truc X/Y mobile vs desktop).
-- Lenh da chay va ket qua thuc te:
-  - `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js` (tai `frontend-react`): 48 pass, 0 fail (gom 25 test dashboard, 5 test map, 18 test navigation).
+Ngày 2026-12-23 (cải thiện nhãn và khả năng đọc biểu đồ Dashboard):
+- Xác nhận repository `D:\FoodRadar-HCMC`, branch `main`, commit nền `16fb8e1`, worktree sạch trước khi sửa. Recharts đang cài: `3.11.3`.
+- Mục tiêu: rà soát và cải thiện toàn bộ nhãn trục X, trục Y, Tooltip, Legend và ma trận Thứ x giờ trên Dashboard (ưu tiên iPhone/iOS, giữ nguyên logic nghiệp vụ, không đổi công thức, không chuyển `null` thành `0`, không nối xuyên qua dữ liệu thiếu).
+- Các vấn đề đã xác minh trong source:
+  - Trục X (`AreaLineChart.jsx`): `minTickGap={24}` cố định và thiếu `padding`/`margin.right` phù hợp khiến nhãn ở hai đầu dễ bị cắt trên màn hình hẹp; biểu đồ theo giờ (`0:00`..`23:00`) và 30 ngày dễ chồng nhãn trên mobile; tuần 1 ngày (`7/12–7/12`) lặp ngày không cần thiết.
+  - Trục Y (`AreaLineChart.jsx`): `width={64}` với `formatCurrency(value, '')` chiếm nhiều diện tích trên mobile và dễ cắt số lớn; thiếu `allowDecimals={false}` cho đơn vị `lượt` (có thể sinh mốc thập phân như `0,5`); chưa có chỉ báo đơn vị trục Y trên khung biểu đồ.
+  - Tooltip (`AreaLineChart.jsx`): biểu đồ ngày, giờ, thứ chưa format tiêu đề tiếng Việt (hiện thô ISO date, số giờ `14` hoặc số thứ `1..7`); dùng màu chữ theo `item.color` (như `#f59e0b`) gây độ tương phản thấp trên Light/Dark Mode; thiếu `allowEscapeViewBox`/`maxWidth` dễ tràn viewport mobile.
+  - Legend (`AreaLineChart.jsx` & `DashboardModal.jsx`): nhãn `Chi phí` chưa rõ là `Chi phí nhiên liệu`; `flex-wrap: nowrap` phải cuộn ngang khi có nhiều chuỗi.
+  - Ma trận Thứ x giờ (`DemandMatrix.jsx`): `title` và `aria-label` dùng `${weekday}` số (`1..7`) thay vì `Thứ 2..Chủ nhật`; chưa có thao tác chạm xem chi tiết ô trên iPhone; có chữ `9px` nhỏ trên mobile.
+- Thay đổi đã thực hiện:
+  - Thêm `frontend-react/src/features/dashboard/chartFormatters.js` chứa các helper thuần túy: `formatShortDate`, `formatFullDate`, `formatWeekdayLabel`, `formatHourLabel`, `formatWeekTickLabel`, `formatCompactVnd`, `formatYAxisTick`, `formatChartValue`, `formatTooltipSeriesEntry`, `formatDefaultTooltipTitle`, `getYAxisWidth`, `getXAxisConfig`.
+  - Cập nhật `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`: đo chiều rộng thực tế qua `ResizeObserver` để tự điều chỉnh mật độ trục X (`ticks` theo giờ `0h/6h/12h/18h/23h` trên mobile, `preserveStartEnd` + `minTickGap` cho ngày/tuần, `interval={0}` cho `T2..CN`), `width` trục Y động (`34-58px`) với đơn vị gọn `k`/`tr` và `allowDecimals={unit !== 'lượt'}`, hiện nhãn `Đơn vị: ...`, Tooltip có tiêu đề tiếng Việt đầy đủ, color swatch + chữ tương phản cao cho Light/Dark Mode, giới hạn `allowEscapeViewBox={{ x: false, y: false }}` và `maxWidth`, giữ nguyên `filterNull={false}`, `connectNulls={false}` và trạng thái `Chưa đủ dữ liệu` / `Chưa xác định`.
+  - Cập nhật `frontend-react/src/features/dashboard/components/DemandMatrix.jsx`: sửa `title`/`aria-label` sang `Thứ 2`..`Chủ nhật`, thêm trạng thái chạm/chọn ô trên mobile và thang cường độ `Ít` – `Nhiều`.
+  - Cập nhật `frontend-react/src/features/dashboard/DashboardModal.jsx`: đổi nhãn chuỗi `Chi phí` thành `Chi phí nhiên liệu`, truyền `isWeekly={isWeeklyIncomeChart}` cho biểu đồ thu nhập theo tuần và dùng formatter thống nhất.
+  - Cập nhật `frontend-react/src/features/dashboard/dashboard.css`: bố cục `.dashboard-chart-header` / `.dashboard-chart-legend` (`flex-wrap: wrap`), `.dashboard-chart-unit`, `.dashboard-chart-tooltip-*` an toàn viewport & Light/Dark Mode, nâng cỡ chữ ma trận lên `11px` và style `.dashboard-matrix-footer`.
+- Test đã viết: `frontend-react/src/features/dashboard/chartFormatters.test.js` (7 test cases: ngày, tuần full/partial, giờ/thứ, giá trị lớn/nhỏ/0/null, incomplete, tooltip nhiều chuỗi, mật độ trục X/Y mobile vs desktop).
+- Lệnh đã chạy và kết quả thực tế:
+  - `node --test src/features/dashboard/*.test.js src/features/map/*.test.js src/features/navigation/*.test.js` (tại `frontend-react`): 48 pass, 0 fail (gồm 25 test dashboard, 5 test map, 18 test navigation).
   - `npm.cmd exec -- eslint src/features/dashboard/DashboardModal.jsx src/features/dashboard/components/AreaLineChart.jsx src/features/dashboard/components/DemandMatrix.jsx src/features/dashboard/chartFormatters.js src/features/dashboard/chartFormatters.test.js`: 0 errors, 0 warnings.
   - `npm.cmd run build`: pass (`✓ built in 1.19s`, 646 modules transformed).
-- Kiem tra giao dien & cac phan can kiem thu thu cong:
-  - Chua the chay browser smoke test cho Dashboard authenticated vi khong co tai khoan dang nhap / local API session va `webview_browser` khong ho tro mock route (`page.route`) hay `localStorage` injection.
-  - Can kiem thu thu cong tren du lieu that o cac kich thuoc `320px`, `375px`, `390px`, `430px` va desktop `>=1024px` (Light Mode & Dark Mode), va tren iPhone/Safari iOS that (vi chua kiem thu tren thiet bi iOS vat ly).
-- Trang thai: da sua va kiem thu unit test/lint/build local tren `main`; khong commit, push, merge hay deploy.
+- Kiểm tra giao diện & các phần cần kiểm thử thủ công:
+  - Chưa thể chạy browser smoke test cho Dashboard authenticated vì không có tài khoản đăng nhập / local API session và `webview_browser` không hỗ trợ mock route (`page.route`) hay `localStorage` injection.
+  - Cần kiểm thử thủ công trên dữ liệu thật ở các kích thước `320px`, `375px`, `390px`, `430px` và desktop `>=1024px` (Light Mode & Dark Mode), và trên iPhone/Safari iOS thật (vì chưa kiểm thử trên thiết bị iOS vật lý).
+- Trạng thái: đã sửa và kiểm thử unit test/lint/build local trên `main`; không commit, push, merge hay deploy.
 
-Ngay 2026-12-09 (bao toan GPS qua vong doi map va dong bo overlay History):
-- Xac nhan repository `D:/FoodRadar-HCMC`, branch `main`, commit nen `a71cdb8946780bbf3e54ab2fdf7b61eb85c29240`; worktree sach truoc khi sua.
-- Dieu tra vong doi: `MileageHeader` mo Auth/Mileage bang portal, Dashboard la modal sibling, khong doi dieu kien render map. `App` van render `RestaurantMap` trong cung dieu kien `!loading && !error`; khong co `key` thay doi theo modal. `RestaurantMap` chi goi `map.remove()` trong cleanup effect khoi tao map. Do do chuoi mo/dong Mileage khong tu remount `App`/`RestaurantMap` theo source; browser smoke cung giu nguyen node map va Leaflet ID.
-- GPS truoc sua nam trong `useState` cua `RestaurantMap`; `userLocationLayer` la ref cuc bo va marker/circle chi duoc ve truc tiep trong callback `locationfound`. Neu map bi remount/reinitialize, GPS state va layer co the mat, va khong co effect ve lai tu GPS da lay. `setGpsPosition(null)` chi duoc goi sau khi `onMarkOrderLocation()` resolve thanh cong. GPS qua 2 phut/accuracy tren 1000m chi vo hieu hoa thao tac danh dau; expiry khong tu xoa GPS hay layer.
-- Race History da xac minh bang regression test do: X cleanup co the da chay timer va goi `history.back()`, nhung `popstate` den tre. Neu cung overlay ID duoc dang ky lai truoc event, handler cu dua vao `event.state` va dong nham overlay vua mo. Race nay co the lam sai dong mo overlay; source/mock test khong chung minh no truc tiep xoa GPS hay da gay reload tren iOS.
-- Giai phap GPS: dua `gpsPosition` len state cua `App`, truyen xuong `RestaurantMap`; effect dong bo `userLocationLayer` tu gia tri prop khi map mount lai va moi khi GPS thay doi. Layer cu duoc clear truoc khi tao accuracy circle va position marker nen khong bi nhan doi. Khong goi lai geolocation de phuc hoi; giu nguyen `enableHighAccuracy`, `timeout: 12000`, `maximumAge: 10000`, gioi han 2 phut/1000m va chi xoa GPS sau khi ghi nhan vi tri thanh cong.
-- Giai phap History: moi lan dang ky co registration generation; neu overlay mo lai khi back cu dang cho, `popstate` cu khong dong nham generation moi, phuc hoi entry marker neu can va tiep tuc mot Back moi da duoc yeu cau. Mo lai truoc khi timer chay van huy timer cu. Khong them delay moi.
-- File sua/them: `frontend-react/src/App.jsx`, `frontend-react/src/features/map/RestaurantMap.jsx`, them `frontend-react/src/features/map/userLocationLayer.js`, them `frontend-react/src/features/map/userLocationLayer.test.js`, `frontend-react/src/features/navigation/overlayBackManager.js`, `frontend-react/src/features/navigation/overlayBackManager.test.js`, va `HANDOVER.md`. Khong sua API, database, schema, GPS request options hay styles.
-- Regression tests: `userLocationLayer.test.js` kiem tra ve marker + accuracy circle tren layer map moi (phuc hoi tu GPS state co san), GPS update thay layer cu khong tao duplicate, xoa layer khi state null, va giu quy tac GPS expiry/accuracy. `overlayBackManager.test.js` mo phong X -> timer/back dang pending -> mo lai cung overlay -> vuot/back, popstate tre, mo lai truoc timer, back stack thu tu va 20 chu ky. Edge swipe tests hien co tiep tuc kiem tra gesture doc, Leaflet/vung cuon/form va iOS/PWA detection.
-- Lenh da chay:
+Ngày 2026-12-09 (bảo toàn GPS qua vòng đời map và đồng bộ overlay History):
+- Xác nhận repository `D:/FoodRadar-HCMC`, branch `main`, commit nền `a71cdb8946780bbf3e54ab2fdf7b61eb85c29240`; worktree sạch trước khi sửa.
+- Điều tra vòng đời: `MileageHeader` mở Auth/Mileage bằng portal, Dashboard là modal sibling, không đổi điều kiện render map. `App` vẫn render `RestaurantMap` trong cùng điều kiện `!loading && !error`; không có `key` thay đổi theo modal. `RestaurantMap` chỉ gọi `map.remove()` trong cleanup effect khởi tạo map. Do đó chuỗi mở/đóng Mileage không tự remount `App`/`RestaurantMap` theo source; browser smoke cũng giữ nguyên node map và Leaflet ID.
+- GPS trước sửa nằm trong `useState` của `RestaurantMap`; `userLocationLayer` là ref cục bộ và marker/circle chỉ được vẽ trực tiếp trong callback `locationfound`. Nếu map bị remount/reinitialize, GPS state và layer có thể mất, và không có effect vẽ lại từ GPS đã lấy. `setGpsPosition(null)` chỉ được gọi sau khi `onMarkOrderLocation()` resolve thành công. GPS quá 2 phút/accuracy trên 1000m chỉ vô hiệu hóa thao tác đánh dấu; expiry không tự xóa GPS hay layer.
+- Race History đã xác minh bằng regression test đỏ: X cleanup có thể đã chạy timer và gọi `history.back()`, nhưng `popstate` đến trễ. Nếu cùng overlay ID được đăng ký lại trước event, handler cũ dựa vào `event.state` và đóng nhầm overlay vừa mở. Race này có thể làm sai đóng mở overlay; source/mock test không chứng minh nó trực tiếp xóa GPS hay đã gây reload trên iOS.
+- Giải pháp GPS: đưa `gpsPosition` lên state của `App`, truyền xuống `RestaurantMap`; effect đồng bộ `userLocationLayer` từ giá trị prop khi map mount lại và mỗi khi GPS thay đổi. Layer cũ được clear trước khi tạo accuracy circle và position marker nên không bị nhân đôi. Không gọi lại geolocation để phục hồi; giữ nguyên `enableHighAccuracy`, `timeout: 12000`, `maximumAge: 10000`, giới hạn 2 phút/1000m và chỉ xóa GPS sau khi ghi nhận vị trí thành công.
+- Giải pháp History: mỗi lần đăng ký có registration generation; nếu overlay mở lại khi back cũ đang chờ, `popstate` cũ không đóng nhầm generation mới, phục hồi entry marker nếu cần và tiếp tục một Back mới đã được yêu cầu. Mở lại trước khi timer chạy vẫn hủy timer cũ. Không thêm delay mới.
+- File sửa/thêm: `frontend-react/src/App.jsx`, `frontend-react/src/features/map/RestaurantMap.jsx`, thêm `frontend-react/src/features/map/userLocationLayer.js`, thêm `frontend-react/src/features/map/userLocationLayer.test.js`, `frontend-react/src/features/navigation/overlayBackManager.js`, `frontend-react/src/features/navigation/overlayBackManager.test.js`, và `HANDOVER.md`. Không sửa API, database, schema, GPS request options hay styles.
+- Regression tests: `userLocationLayer.test.js` kiểm tra vẽ marker + accuracy circle trên layer map mới (phục hồi từ GPS state có sẵn), GPS update thay layer cũ không tạo duplicate, xóa layer khi state null, và giữ quy tắc GPS expiry/accuracy. `overlayBackManager.test.js` mô phỏng X -> timer/back đang pending -> mở lại cùng overlay -> vuốt/back, popstate trễ, mở lại trước timer, back stack thứ tự và 20 chu kỳ. Edge swipe tests hiện có tiếp tục kiểm tra gesture dọc, Leaflet/vùng cuộn/form và iOS/PWA detection.
+- Lệnh đã chạy:
   - `node --test` (frontend-react): 44 pass, 0 fail.
   - `npm.cmd run build` (frontend-react): pass, Vite build 645 modules.
   - `npm.cmd exec -- eslint src/features/map/RestaurantMap.jsx src/features/map/userLocationLayer.js src/features/map/userLocationLayer.test.js src/features/navigation/edgeSwipeBack.js src/features/navigation/edgeSwipeBack.test.js src/features/navigation/overlayBackManager.js src/features/navigation/overlayBackManager.test.js src/features/navigation/useOverlayBack.js` (frontend-react): pass.
-  - ESLint gom tat ca file sua, bao gom `src/App.jsx`: con 1 loi co san tai effect goi `setSuggestions` (line 665), khong nam trong thay doi GPS/History. `npm.cmd run lint`: 10 errors, 2 warnings da ton tai trong `public/sw.js`, `App.jsx`, `MileageProvider.jsx`, `main.jsx`, `vite.config.js`.
-  - `git -c core.whitespace=cr-at-eol diff --check`: pass (RestaurantMap.jsx dung CRLF; plain `git diff --check` xem ky tu CR la whitespace).
-- Browser smoke tren integrated desktop browser voi geolocation mock: lay GPS mot lan, sau do lap 20 chu ky dong X -> mo lai -> history-back; cuoi cung van co 1 position marker + 1 accuracy circle, geolocation chi duoc goi 1 lan, `App`/map DOM va Leaflet ID van giu nguyen, modal dong va URL khong doi. Kiem tra them viewport responsive 390x844: map ID va hai layer GPS van con sau dong/mo/back. Day la browser automation voi GPS gia lap, khong phai GPS that hay native iOS gesture.
-- Chua xac nhan tren iPhone/iPad that: Safari iOS native edge swipe, standalone PWA, hoac GPS that. Chua co tai khoan dang nhap de chay Mileage panel/Dashboard authenticated; browser flow dung Auth modal cua MileageHeader. Chua the ket luan race History la nguyen nhan truc tiep cua mat GPS tren may nguoi dung; code truoc sua cho thay state/layer co the mat neu map bi remount, nhung chuoi modal khong remount map theo source va browser smoke.
-- Trang thai: da sua va kiem thu local tren `main`; khong commit, push, merge hay deploy.
+  - ESLint gồm tất cả file sửa, bao gồm `src/App.jsx`: còn 1 lỗi có sẵn tại effect gọi `setSuggestions` (line 665), không nằm trong thay đổi GPS/History. `npm.cmd run lint`: 10 errors, 2 warnings đã tồn tại trong `public/sw.js`, `App.jsx`, `MileageProvider.jsx`, `main.jsx`, `vite.config.js`.
+  - `git -c core.whitespace=cr-at-eol diff --check`: pass (RestaurantMap.jsx dùng CRLF; plain `git diff --check` xem ký tự CR là whitespace).
+- Browser smoke trên integrated desktop browser với geolocation mock: lấy GPS một lần, sau đó lặp 20 chu kỳ đóng X -> mở lại -> history-back; cuối cùng vẫn có 1 position marker + 1 accuracy circle, geolocation chỉ được gọi 1 lần, `App`/map DOM và Leaflet ID vẫn giữ nguyên, modal đóng và URL không đổi. Kiểm tra thêm viewport responsive 390x844: map ID và hai layer GPS vẫn còn sau đóng/mở/back. Đây là browser automation với GPS giả lập, không phải GPS thật hay native iOS gesture.
+- Chưa xác nhận trên iPhone/iPad thật: Safari iOS native edge swipe, standalone PWA, hoặc GPS thật. Chưa có tài khoản đăng nhập để chạy Mileage panel/Dashboard authenticated; browser flow dùng Auth modal của MileageHeader. Chưa thể kết luận race History là nguyên nhân trực tiếp của mất GPS trên máy người dùng; code trước sửa cho thấy state/layer có thể mất nếu map bị remount, nhưng chuỗi modal không remount map theo source và browser smoke.
+- Trạng thái: đã sửa và kiểm thử local trên `main`; không commit, push, merge hay deploy.
 
-Ngay 2026-12-09 (dong bo edge swipe back va quan ly History overlay):
-- Xac nhan repository `D:/FoodRadar-HCMC`, branch `main`, commit nen `f271500e768edd75939ac7022a72d132757e6e6d`; worktree sach truoc khi sua.
-- Nguyen nhan goc da xac minh tu source: custom edge swipe duoc dang ky tren `window` vo dieu kien trong khi iOS Safari cung co native edge-back. Custom handler goi `triggerTopOverlayBack()` -> `history.back()`, con native edge-back co the tu di chuyen browser history va phat `popstate`; truoc thay doi khong co khoa mot back dang cho, nen hai nguon co the tranh chap truoc khi `popstate` cap nhat overlay stack. Day la loi dong bo da xac minh trong implementation; khong co thiet bi iOS de tai hien va khang dinh document reload cu the cua nguoi dung.
-- Phan biet reload/remount/fetch theo source: `App` van duoc render truc tiep trong `MileageProvider` va khong co `key`/conditional remount; Dashboard chi render modal ben canh `App`. Danh sach nha hang chi goi `getRestaurants()` trong effect mount `[]` tai `App.jsx`. Vi vay, overlay state change don thuan khong goi lai API; document navigation/reload hoac remount `App` moi chay lai fetch nay. Service Worker chi network-first cho navigation va `restaurants.json`, khong tu tao request danh sach nha hang.
-- Co che sua: tao `createOverlayBackManager()` de quan ly stack va listener `popstate` duy nhat; khoa back dang cho cho den khi nhan `popstate`, chi dong top overlay khi history state da roi khoi entry tuong ung, va huy timer history back neu overlay duoc mo lai. `useOverlayBack` cap nhat callback bang `useLayoutEffect` de tranh callback cu. Tat custom touch gesture tren iOS browser (bao gom iPadOS desktop mode) de native edge-back xu ly mot lan qua history entry cua overlay; van giu custom gesture tren PWA standalone, Android va cac browser khac.
-- File thay doi: `frontend-react/src/App.jsx`, `frontend-react/src/features/navigation/edgeSwipeBack.js`, `frontend-react/src/features/navigation/edgeSwipeBack.test.js`, `frontend-react/src/features/navigation/useOverlayBack.js`, them `frontend-react/src/features/navigation/overlayBackManager.js`, them `frontend-react/src/features/navigation/overlayBackManager.test.js`, va `HANDOVER.md`. Khong thay doi `App.css`, component Dashboard/Mileage, Provider du lieu nha hang, API hay Service Worker.
-- Regression test: 13 test navigation pass; bao gom mot gesture/touchend chi goi Back mot lan, iOS browser dung native trong khi standalone PWA dung custom, khoa duplicate Back, `popstate` chi dong top overlay khi entry mismatch, dong X va cleanup history, 20 chu ky mo/dong voi mot listener, callback moi thay callback cu, huy gesture doc, va bo qua Leaflet/cuon ngang/input.
-- Lenh da chay:
+Ngày 2026-12-09 (đồng bộ edge swipe back và quản lý History overlay):
+- Xác nhận repository `D:/FoodRadar-HCMC`, branch `main`, commit nền `f271500e768edd75939ac7022a72d132757e6e6d`; worktree sạch trước khi sửa.
+- Nguyên nhân gốc đã xác minh từ source: custom edge swipe được đăng ký trên `window` vô điều kiện trong khi iOS Safari cũng có native edge-back. Custom handler gọi `triggerTopOverlayBack()` -> `history.back()`, còn native edge-back có thể tự di chuyển browser history và phát `popstate`; trước thay đổi không có khóa một back đang chờ, nên hai nguồn có thể tranh chấp trước khi `popstate` cập nhật overlay stack. Đây là lỗi đồng bộ đã xác minh trong implementation; không có thiết bị iOS để tái hiện và khẳng định document reload cụ thể của người dùng.
+- Phân biệt reload/remount/fetch theo source: `App` vẫn được render trực tiếp trong `MileageProvider` và không có `key`/conditional remount; Dashboard chỉ render modal bên cạnh `App`. Danh sách nhà hàng chỉ gọi `getRestaurants()` trong effect mount `[]` tại `App.jsx`. Vì vậy, overlay state change đơn thuần không gọi lại API; document navigation/reload hoặc remount `App` mới chạy lại fetch này. Service Worker chỉ network-first cho navigation và `restaurants.json`, không tự tạo request danh sách nhà hàng.
+- Cơ chế sửa: tạo `createOverlayBackManager()` để quản lý stack và listener `popstate` duy nhất; khóa back đang chờ cho đến khi nhận `popstate`, chỉ đóng top overlay khi history state đã rời khỏi entry tương ứng, và hủy timer history back nếu overlay được mở lại. `useOverlayBack` cập nhật callback bằng `useLayoutEffect` để tránh callback cũ. Tắt custom touch gesture trên iOS browser (bao gồm iPadOS desktop mode) để native edge-back xử lý một lần qua history entry của overlay; vẫn giữ custom gesture trên PWA standalone, Android và các browser khác. **(Phần "giữ custom gesture trên PWA standalone" đã được thay thế bởi kết luận ngày 2026-12-24 bên dưới: iOS PWA standalone cũng có Back gốc.)**
+- File thay đổi: `frontend-react/src/App.jsx`, `frontend-react/src/features/navigation/edgeSwipeBack.js`, `frontend-react/src/features/navigation/edgeSwipeBack.test.js`, `frontend-react/src/features/navigation/useOverlayBack.js`, thêm `frontend-react/src/features/navigation/overlayBackManager.js`, thêm `frontend-react/src/features/navigation/overlayBackManager.test.js`, và `HANDOVER.md`. Không thay đổi `App.css`, component Dashboard/Mileage, Provider dữ liệu nhà hàng, API hay Service Worker.
+- Regression test: 13 test navigation pass; bao gồm một gesture/touchend chỉ gọi Back một lần, iOS browser dùng native trong khi standalone PWA dùng custom, khóa duplicate Back, `popstate` chỉ đóng top overlay khi entry mismatch, đóng X và cleanup history, 20 chu kỳ mở/đóng với một listener, callback mới thay callback cũ, hủy gesture dọc, và bỏ qua Leaflet/cuộn ngang/input.
+- Lệnh đã chạy:
   - `node --test src/features/navigation/edgeSwipeBack.test.js src/features/navigation/overlayBackManager.test.js` (frontend-react): 13 pass, 0 fail.
   - `npm.cmd exec -- eslint src/features/navigation/edgeSwipeBack.js src/features/navigation/edgeSwipeBack.test.js src/features/navigation/useOverlayBack.js src/features/navigation/overlayBackManager.js src/features/navigation/overlayBackManager.test.js` (frontend-react): pass.
   - `npm.cmd run build` (frontend-react): pass, Vite build 644 modules.
-  - `npm.cmd run lint` (frontend-react): fail voi 10 errors va 2 warnings co san ngoai pham vi; gom `public/sw.js`, `App.jsx` (effect tao suggestions, hien tai line 664), `MileageProvider.jsx`, `main.jsx`, `vite.config.js`. Lint truc tiep cac file navigation da sua pass.
+  - `npm.cmd run lint` (frontend-react): fail với 10 errors và 2 warnings có sẵn ngoài phạm vi; gồm `public/sw.js`, `App.jsx` (effect tạo suggestions, hiện tại line 664), `MileageProvider.jsx`, `main.jsx`, `vite.config.js`. Lint trực tiếp các file navigation đã sửa pass.
   - `git diff --check`: pass.
-- Browser smoke test tren integrated desktop browser: mo/dong Mileage Auth modal 20 lan bang X va 20 lan bang history back; 0 request moi toi `restaurants.json`, so card giu nguyen 1546, nut/modal dong dung, `main.app` van la DOM node hien huu, va Performance chi co mot navigation entry `navigate`. Lap lai kiem tra voi tim kiem `Ốc Bươu Nhồi Thịt`: van 1 ket qua va keyword duoc giu sau ca hai kieu Back. Chua dang nhap tai khoan nen khong mo Dashboard/Mileage panel xac thuc; khong kiem tra map zoom truc tiep. Cac lan browser history back la smoke test UI, khong phai vuot touch vat ly.
-- iOS thuc te: chua kiem tra tren iPhone/iPad Safari hoac iOS PWA standalone. Unit tests chi kiem tra nhan dien platform va logic history; native gesture/device behavior va browser/PWA runtime van can xac minh tren thiet bi that.
-- Trang thai: da sua va test local tren `main`; chua commit, push, merge hay deploy.
+- Browser smoke test trên integrated desktop browser: mở/đóng Mileage Auth modal 20 lần bằng X và 20 lần bằng history back; 0 request mới tới `restaurants.json`, số card giữ nguyên 1546, nút/modal đóng đúng, `main.app` vẫn là DOM node hiện hữu, và Performance chỉ có một navigation entry `navigate`. Lặp lại kiểm tra với tìm kiếm `Ốc Bươu Nhồi Thịt`: vẫn 1 kết quả và keyword được giữ sau cả hai kiểu Back. Chưa đăng nhập tài khoản nên không mở Dashboard/Mileage panel xác thực; không kiểm tra map zoom trực tiếp. Các lần browser history back là smoke test UI, không phải vuốt touch vật lý.
+- iOS thực tế: chưa kiểm tra trên iPhone/iPad Safari hoặc iOS PWA standalone. Unit tests chỉ kiểm tra nhận diện platform và logic history; native gesture/device behavior và browser/PWA runtime vẫn cần xác minh trên thiết bị thật.
+- Trạng thái: đã sửa và test local trên `main`; chưa commit, push, merge hay deploy.
 
-Ngay 2026-12-09 (bo sung chuc nang sua don hang da luu):
-- Muc tieu va nguyen nhan: cho phep tai xe chinh sua lai cuoc chuyen (`fare`), thuong (`bonus`) va tip (`tip`) cua don hang da luu tai ca 2 vi tri: danh sach don hang trong ca dang hoat dong va chi tiet lich su ca da ket thuc.
-- API moi: `PATCH /api/orders/:id` trong `cloudflare/worker/src/index.js`:
-  - Yeu cau Bearer token (`requireAuth`), kiem tra quyen so huu qua `EXISTS (SELECT 1 FROM shifts s WHERE s.id = shift_orders.shift_id AND s.user_id = ?)` bang SQL bind parameters.
-  - Validate 3 khoan tien (`fare`, `bonus`, `tip`) la so nguyen an toan khong am (`Number.isSafeInteger(v) && v >= 0`) va tong `total_income` la so nguyen an toan; dung chung helper `parseOrderAmounts()` voi `handleCreateShiftOrder`.
-  - Cap nhat truc tiep `shift_orders` (`fare`, `bonus`, `tip`, `total_income`), khong doi `id`, `shift_id`, `created_at`, khong tao ban ghi moi; cho phep sua don thuoc ca `active` va `completed`; tra 404 neu don khong ton tai hoac khong thuoc nguoi dung.
-  - Khong thay doi schema/migration, khong thay doi API them/xoa don va cong thuc tinh chi phi nhien lieu.
+Ngày 2026-12-09 (bổ sung chức năng sửa đơn hàng đã lưu):
+- Mục tiêu và nguyên nhân: cho phép tài xế chỉnh sửa lại cuốc chuyến (`fare`), thưởng (`bonus`) và tip (`tip`) của đơn hàng đã lưu tại cả 2 vị trí: danh sách đơn hàng trong ca đang hoạt động và chi tiết lịch sử ca đã kết thúc.
+- API mới: `PATCH /api/orders/:id` trong `cloudflare/worker/src/index.js`:
+  - Yêu cầu Bearer token (`requireAuth`), kiểm tra quyền sở hữu qua `EXISTS (SELECT 1 FROM shifts s WHERE s.id = shift_orders.shift_id AND s.user_id = ?)` bằng SQL bind parameters.
+  - Validate 3 khoản tiền (`fare`, `bonus`, `tip`) là số nguyên an toàn không âm (`Number.isSafeInteger(v) && v >= 0`) và tổng `total_income` là số nguyên an toàn; dùng chung helper `parseOrderAmounts()` với `handleCreateShiftOrder`.
+  - Cập nhật trực tiếp `shift_orders` (`fare`, `bonus`, `tip`, `total_income`), không đổi `id`, `shift_id`, `created_at`, không tạo bản ghi mới; cho phép sửa đơn thuộc ca `active` và `completed`; trả 404 nếu đơn không tồn tại hoặc không thuộc người dùng.
+  - Không thay đổi schema/migration, không thay đổi API thêm/xóa đơn và công thức tính chi phí nhiên liệu.
 - Frontend (`frontend-react/src/features/mileage/`):
-  - Them `mileageApi.updateShiftOrder(token, orderId, order)` trong `mileageService.js`.
-  - Them nut **Sua** canh nut **Xoa** cho tung don hang o ca dang chay va lich su ca; form sua inline (`OrderCard`) dien san `fare`, `bonus`, `tip`, co nut **Luu thay doi** va **Huy**, tach biet hoan toan voi state form them don dang nhap.
-  - Ca dang hoat dong goi `invalidateOrderState()` va `loadOrders(currentShift.id)` (qua `replaceOrders`) de vo hieu hoa preview chi phi nhien lieu khi danh sach don thay doi; lich su ca tai lai `historyOrders` ma giu nguyen `selectedHistoryShiftId`, cap nhat tong thu nhap tuong ung va giu lai form/du lieu dang sua neu API loi.
-- File thay doi/them moi: `cloudflare/worker/src/index.js`, `cloudflare/worker/test/orders.test.js`, `frontend-react/src/features/mileage/mileageService.js`, `frontend-react/src/features/mileage/MileageProvider.jsx`, `frontend-react/src/features/mileage/Mileage.css`, `HANDOVER.md`.
-- Regression test da them (`cloudflare/worker/test/orders.test.js`): 5 test case qua `worker.fetch()` + SQLite `:memory:` bao phu ca 15 tinh huong (xac thuc Bearer, chu so huu sua don ca active giu nguyen `id`/`shift_id`/`created_at`/so ban ghi, sua don ca `completed` + cap nhat `GET /api/shifts/:id/orders` va `GET /api/dashboard/summary`, chan nguoi dung khac & don khong ton tai 404, tu choi so am/thap phan/chuoi/vuot `MAX_SAFE_INTEGER` ma khong doi DB).
-- Ket qua lenh kiem tra:
+  - Thêm `mileageApi.updateShiftOrder(token, orderId, order)` trong `mileageService.js`.
+  - Thêm nút **Sửa** cạnh nút **Xóa** cho từng đơn hàng ở ca đang chạy và lịch sử ca; form sửa inline (`OrderCard`) điền sẵn `fare`, `bonus`, `tip`, có nút **Lưu thay đổi** và **Hủy**, tách biệt hoàn toàn với state form thêm đơn đang nhập.
+  - Ca đang hoạt động gọi `invalidateOrderState()` và `loadOrders(currentShift.id)` (qua `replaceOrders`) để vô hiệu hóa preview chi phí nhiên liệu khi danh sách đơn thay đổi; lịch sử ca tải lại `historyOrders` mà giữ nguyên `selectedHistoryShiftId`, cập nhật tổng thu nhập tương ứng và giữ lại form/dữ liệu đang sửa nếu API lỗi.
+- File thay đổi/thêm mới: `cloudflare/worker/src/index.js`, `cloudflare/worker/test/orders.test.js`, `frontend-react/src/features/mileage/mileageService.js`, `frontend-react/src/features/mileage/MileageProvider.jsx`, `frontend-react/src/features/mileage/Mileage.css`, `HANDOVER.md`.
+- Regression test đã thêm (`cloudflare/worker/test/orders.test.js`): 5 test case qua `worker.fetch()` + SQLite `:memory:` bao phủ cả 15 tình huống (xác thực Bearer, chủ sở hữu sửa đơn ca active giữ nguyên `id`/`shift_id`/`created_at`/số bản ghi, sửa đơn ca `completed` + cập nhật `GET /api/shifts/:id/orders` và `GET /api/dashboard/summary`, chặn người dùng khác & đơn không tồn tại 404, từ chối số âm/thập phân/chuỗi/vượt `MAX_SAFE_INTEGER` mà không đổi DB).
+- Kết quả lệnh kiểm tra:
   - `node --test test/orders.test.js test/dashboard.test.js test/dashboardTime.test.js` (`cloudflare/worker`): 31 pass, 0 fail.
   - `node --test src/features/map/heatmapUtils.test.js src/features/navigation/edgeSwipeBack.test.js src/features/dashboard/incomeChartData.test.js src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (`frontend-react`): 32 pass, 0 fail.
-  - `npx.cmd eslint src/features/mileage/mileageService.js src/features/mileage/MileageProvider.jsx` (`frontend-react`): 0 loi tu code moi them; `MileageProvider.jsx` con 4 loi va 2 warning da co san ngoai pham vi (lines 274, 716, 717, 843, 1325, 1326).
-  - `npm.cmd run build` (`frontend-react`): thanh cong (`vite build`, 643 modules, built in 799ms).
-- Chua kiem tra tren thiet bi that: chua test giao dien sua don hang truc tiep tren trinh duyet desktop, iPhone Safari/PWA, Light/Dark mode, va chua chay end-to-end voi Wrangler/D1 that. Trang thai: da sua local tren `main` (commit nen `187cb08`), chua commit, push hay deploy.
+  - `npx.cmd eslint src/features/mileage/mileageService.js src/features/mileage/MileageProvider.jsx` (`frontend-react`): 0 lỗi từ code mới thêm; `MileageProvider.jsx` còn 4 lỗi và 2 warning đã có sẵn ngoài phạm vi (lines 274, 716, 717, 843, 1325, 1326).
+  - `npm.cmd run build` (`frontend-react`): thành công (`vite build`, 643 modules, built in 799ms).
+- Chưa kiểm tra trên thiết bị thật: chưa test giao diện sửa đơn hàng trực tiếp trên trình duyệt desktop, iPhone Safari/PWA, Light/Dark mode, và chưa chạy end-to-end với Wrangler/D1 thật. Trạng thái: đã sửa local trên `main` (commit nền `187cb08`), chưa commit, push hay deploy.
 
-Ngay 2026-12-08 (tinh gon heatmap va bo sung iOS edge swipe back):
-- Loai bo hoan toan logic heatmap theo ban kinh: xoa `heatRadiusKm`, giao dien chon ban kinh (1/3/5/10 km), `radiusMaskLayer`, `WORLD_OUTER_RING`, `createCircleHolePoints()`, `getDistanceKm` trong `RestaurantMap.jsx`, va thong bao bat buoc lay GPS khi bat heatmap. GPS van giu nguyen cho chuc nang "Vi tri cua toi" va danh dau vi tri nhan don.
-- Chi giu 2 che do heatmap: `density` (Mat do, hien thi toan bo `restaurants` hop le) va `demand` (Da tung nhan, hien thi toan bo `demandHeatmap.points` hop le chuan hoa theo `log1p(count)`). Xoa cac che do `open`, `quality`, `reviews`; giu hanh vi an `markersLayer` khi bat heatmap va khoi phuc khi tat.
-- Cau hinh `HeatLayer` moi trong `heatmapUtils.js`: `radius: 15`, `blur: 12`, `minOpacity: 0.22`, `maxZoom: 17`, `max: 1` (giam tu `radius: 27`, `blur: 22`, `minOpacity: 0.3`) de giam lan toa va giu chu de doc hon.
-- Nhan duong va gioi han ky thuat: tile nen Geoapify `osm-bright/{z}/{x}/{y}.png` la anh raster gop chung nen ban do va chu ten duong, khong co lop nhan duong doc lap. Da giam `radius`, `blur` va `minOpacity` cua `HeatLayer` de han che che chu; muon tach han nhan duong len tren heatmap/marker can chuyen sang vector tiles hoac mot lop tile nhan rieng (chua thuoc pham vi task nay).
-- iOS edge swipe back & History API: bo sung `useOverlayBack` (dong bo stack modal/overlay voi `window.history.pushState` va `popstate`, uu tien dong hop thoai xac nhan -> Dashboard / Mileage / Auth -> bo chon quan) va `createEdgeSwipeController` (bat vuot tu sat canh trai `<= 24px` sang phai >= `64px` hoac flick nhanh >= `40px`, huy khi vuot doc/nguoc chieu/`touchcancel`, bo qua `.leaflet-container`, vung cuon ngang va `input`/`textarea`/`select`, ho tro `prefers-reduced-motion`).
-- File thay doi/them moi: `frontend-react/src/features/map/RestaurantMap.jsx`, `frontend-react/src/features/map/heatmapUtils.js`, `frontend-react/src/features/map/heatmapUtils.test.js`, `frontend-react/src/features/navigation/edgeSwipeBack.js`, `frontend-react/src/features/navigation/edgeSwipeBack.test.js`, `frontend-react/src/features/navigation/useOverlayBack.js`, `frontend-react/src/components/FeedbackProvider.jsx`, `frontend-react/src/features/mileage/MileageProvider.jsx`, `frontend-react/src/App.jsx`, `frontend-react/src/App.css`, `HANDOVER.md`.
-- Regression test da them: `heatmapUtils.test.js` (5 test: 2 che do hop le, thong so `HeatLayer` gon hon, `density` va `demand` khong loc GPS, xu ly `demand` rong/thieu) va `edgeSwipeBack.test.js` (6 test: vuot canh trai, khong co overlay, vuot giua man hinh, vuot doc, bo qua Leaflet/cuon ngang/form, `touchcancel` va cleanup listener).
-- Ket qua lenh kiem tra:
+Ngày 2026-12-08 (tinh gọn heatmap và bổ sung iOS edge swipe back):
+- Loại bỏ hoàn toàn logic heatmap theo bán kính: xóa `heatRadiusKm`, giao diện chọn bán kính (1/3/5/10 km), `radiusMaskLayer`, `WORLD_OUTER_RING`, `createCircleHolePoints()`, `getDistanceKm` trong `RestaurantMap.jsx`, và thông báo bắt buộc lấy GPS khi bật heatmap. GPS vẫn giữ nguyên cho chức năng "Vị trí của tôi" và đánh dấu vị trí nhận đơn.
+- Chỉ giữ 2 chế độ heatmap: `density` (Mật độ, hiển thị toàn bộ `restaurants` hợp lệ) và `demand` (Đã từng nhận, hiển thị toàn bộ `demandHeatmap.points` hợp lệ chuẩn hóa theo `log1p(count)`). Xóa các chế độ `open`, `quality`, `reviews`; giữ hành vi ẩn `markersLayer` khi bật heatmap và khôi phục khi tắt.
+- Cấu hình `HeatLayer` mới trong `heatmapUtils.js`: `radius: 15`, `blur: 12`, `minOpacity: 0.22`, `maxZoom: 17`, `max: 1` (giảm từ `radius: 27`, `blur: 22`, `minOpacity: 0.3`) để giảm lan tỏa và giữ chữ dễ đọc hơn.
+- Nhãn đường và giới hạn kỹ thuật: tile nền Geoapify `osm-bright/{z}/{x}/{y}.png` là ảnh raster gộp chung nền bản đồ và chữ tên đường, không có lớp nhãn đường độc lập. Đã giảm `radius`, `blur` và `minOpacity` của `HeatLayer` để hạn chế che chữ; muốn tách hẳn nhãn đường lên trên heatmap/marker cần chuyển sang vector tiles hoặc một lớp tile nhãn riêng (chưa thuộc phạm vi task này).
+- iOS edge swipe back & History API: bổ sung `useOverlayBack` (đồng bộ stack modal/overlay với `window.history.pushState` và `popstate`, ưu tiên đóng hộp thoại xác nhận -> Dashboard / Mileage / Auth -> bỏ chọn quán) và `createEdgeSwipeController` (bắt vuốt từ sát cạnh trái `<= 24px` sang phải >= `64px` hoặc flick nhanh >= `40px`, hủy khi vuốt dọc/ngược chiều/`touchcancel`, bỏ qua `.leaflet-container`, vùng cuộn ngang và `input`/`textarea`/`select`, hỗ trợ `prefers-reduced-motion`).
+- File thay đổi/thêm mới: `frontend-react/src/features/map/RestaurantMap.jsx`, `frontend-react/src/features/map/heatmapUtils.js`, `frontend-react/src/features/map/heatmapUtils.test.js`, `frontend-react/src/features/navigation/edgeSwipeBack.js`, `frontend-react/src/features/navigation/edgeSwipeBack.test.js`, `frontend-react/src/features/navigation/useOverlayBack.js`, `frontend-react/src/components/FeedbackProvider.jsx`, `frontend-react/src/features/mileage/MileageProvider.jsx`, `frontend-react/src/App.jsx`, `frontend-react/src/App.css`, `HANDOVER.md`.
+- Regression test đã thêm: `heatmapUtils.test.js` (5 test: 2 chế độ hợp lệ, thông số `HeatLayer` gọn hơn, `density` và `demand` không lọc GPS, xử lý `demand` rỗng/thiếu) và `edgeSwipeBack.test.js` (6 test: vuốt cạnh trái, không có overlay, vuốt giữa màn hình, vuốt dọc, bỏ qua Leaflet/cuộn ngang/form, `touchcancel` và cleanup listener).
+- Kết quả lệnh kiểm tra:
   - `node --test src/features/map/heatmapUtils.test.js src/features/navigation/edgeSwipeBack.test.js src/features/dashboard/incomeChartData.test.js src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (frontend-react): 32 pass, 0 fail.
-  - `npx.cmd eslint src/features/map/RestaurantMap.jsx src/features/map/heatmapUtils.js src/features/map/heatmapUtils.test.js src/features/navigation/edgeSwipeBack.js src/features/navigation/edgeSwipeBack.test.js src/features/navigation/useOverlayBack.js src/components/FeedbackProvider.jsx` (frontend-react): thanh cong (0 loi).
-  - `npm.cmd run lint` (frontend-react): that bai voi 11 loi va 2 warning da co san ngoai pham vi trong `public/sw.js`, `src/App.jsx` (dong 648), `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` va `vite.config.js` (khong co loi nao tu code moi them).
-  - `npm.cmd run build` (frontend-react): thanh cong (`vite build`, 643 modules).
-- Chua kiem tra tren thiet bi that: chua test truc quan heatmap tren Desktop, iPhone Safari, iOS PWA standalone, Light mode / Dark mode, hoac xac minh thuc te thao tac vuot canh trai tren iPhone that. Trang thai: da sua local tren `main` (commit nen `f958528`), chua commit/push/deploy.
+  - `npx.cmd eslint src/features/map/RestaurantMap.jsx src/features/map/heatmapUtils.js src/features/map/heatmapUtils.test.js src/features/navigation/edgeSwipeBack.js src/features/navigation/edgeSwipeBack.test.js src/features/navigation/useOverlayBack.js src/components/FeedbackProvider.jsx` (frontend-react): thành công (0 lỗi).
+  - `npm.cmd run lint` (frontend-react): thất bại với 11 lỗi và 2 warning đã có sẵn ngoài phạm vi trong `public/sw.js`, `src/App.jsx` (dòng 648), `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` và `vite.config.js` (không có lỗi nào từ code mới thêm).
+  - `npm.cmd run build` (frontend-react): thành công (`vite build`, 643 modules).
+- Chưa kiểm tra trên thiết bị thật: chưa test trực quan heatmap trên Desktop, iPhone Safari, iOS PWA standalone, Light mode / Dark mode, hoặc xác minh thực tế thao tác vuốt cạnh trái trên iPhone thật. Trạng thái: đã sửa local trên `main` (commit nền `f958528`), chưa commit/push/deploy.
 
-Ngay 2026-12-07 (mo rong tong hop tuan cho bo loc Thang nay):
-- `30d` va `month` cung dung helper `prepareIncomeChartData()` de hien thi theo tuan lich thu Hai-Chu nhat; `today` va `7d` van theo ngay.
-- Khong thay doi API. `getDashboardRanges('month')` tao danh sach `daily` tu ngay dau thang den ngay hien tai; helper chi nhom cac ngay co trong danh sach nay, khong bo sung ngay thang truoc, ngay tuong lai hay tuan rong. Nhan va tooltip dua tren ngay dau/cuoi thuc te co trong moi nhom.
-- Bao toan tong tien va cac trang thai incomplete/Coverage nhu quy tac da ghi nhan o task 30d truoc; ngay khong co ca van la 0, gia tri null/undefined/khong co khong bi doi thanh 0.
-- File thay doi trong task nay: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/incomeChartData.js`, `frontend-react/src/features/dashboard/incomeChartData.test.js`, `HANDOVER.md`. Thay doi local truoc do trong `frontend-react/src/features/dashboard/components/AreaLineChart.jsx` duoc giu nguyen.
-- Them regression test thang 12/2026 voi du lieu 01–07/12: tuan dau chi gom 01–06/12, nhom tiep theo chi gom 07/12, khong co nhom/thoi diem tuong lai. Test helper bao gom ca `today`, `7d`, `30d`, `month`, du lieu thieu, so 0, tong tien va khong mutate.
+Ngày 2026-12-07 (mở rộng tổng hợp tuần cho bộ lọc Tháng này):
+- `30d` và `month` cùng dùng helper `prepareIncomeChartData()` để hiển thị theo tuần lịch Thứ Hai-Chủ nhật; `today` và `7d` vẫn theo ngày.
+- Không thay đổi API. `getDashboardRanges('month')` tạo danh sách `daily` từ ngày đầu tháng đến ngày hiện tại; helper chỉ nhóm các ngày có trong danh sách này, không bổ sung ngày tháng trước, ngày tương lai hay tuần rỗng. Nhãn và tooltip dựa trên ngày đầu/cuối thực tế có trong mỗi nhóm.
+- Bảo toàn tổng tiền và các trạng thái incomplete/Coverage như quy tắc đã ghi nhận ở task 30d trước; ngày không có ca vẫn là 0, giá trị null/undefined/không có không bị đổi thành 0.
+- File thay đổi trong task này: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/incomeChartData.js`, `frontend-react/src/features/dashboard/incomeChartData.test.js`, `HANDOVER.md`. Thay đổi local trước đó trong `frontend-react/src/features/dashboard/components/AreaLineChart.jsx` được giữ nguyên.
+- Thêm regression test tháng 12/2026 với dữ liệu 01–07/12: tuần đầu chỉ gồm 01–06/12, nhóm tiếp theo chỉ gồm 07/12, không có nhóm/thời điểm tương lai. Test helper bao gồm cả `today`, `7d`, `30d`, `month`, dữ liệu thiếu, số 0, tổng tiền và không mutate.
 - `node --test src/features/dashboard/incomeChartData.test.js src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (frontend-react): 21 pass, 0 fail.
-- `node --test test/dashboard.test.js test/dashboardTime.test.js` (cloudflare/worker): 26 pass, 0 fail; Worker/API khong bi sua.
-- `npm.cmd run build` (frontend-react): thanh cong.
-- ESLint cac file Dashboard/frontend da sua: thanh cong.
-- `npm.cmd run lint` (frontend-react): that bai voi 10 loi va 2 warning ngoai pham vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` va `vite.config.js`.
-- Chua kiem tra tuong tac tooltip/legend cua Dashboard tren browser, mobile viewport, Dark/Light Mode hoac iPhone that; browser local chua dang nhap va API local gap loi CORS. Trang thai: da sua local tren `main`, commit nen `e2c3c84`; chua commit/push/deploy. Can nguoi dung nghiem thu giao dien voi Dashboard/API hoat dong.
+- `node --test test/dashboard.test.js test/dashboardTime.test.js` (cloudflare/worker): 26 pass, 0 fail; Worker/API không bị sửa.
+- `npm.cmd run build` (frontend-react): thành công.
+- ESLint các file Dashboard/frontend đã sửa: thành công.
+- `npm.cmd run lint` (frontend-react): thất bại với 10 lỗi và 2 warning ngoài phạm vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` và `vite.config.js`.
+- Chưa kiểm tra tương tác tooltip/legend của Dashboard trên browser, mobile viewport, Dark/Light Mode hoặc iPhone thật; browser local chưa đăng nhập và API local gặp lỗi CORS. Trạng thái: đã sửa local trên `main`, commit nền `e2c3c84`; chưa commit/push/deploy. Cần người dùng nghiệm thu giao diện với Dashboard/API hoạt động.
 
-Ngay 2026-12-07 (tong hop bieu do 30 ngay):
-- Muc tieu: giam do day cua Combo Chart "Thu nhap va chi phi" tren bo loc 30 ngay.
-- `period === '30d'` hien thi tong theo tuan lich tu thu Hai den Chu nhat; nhan truc X va tooltip chi dung cac ngay thuc te co trong moi nhom. Tooltip co khoang ngay day du; du lieu 7 ngay, hom nay va thang nay van theo ngay.
-- Tong thu nhap, chi phi nhien lieu va thuc nhan doc lap theo tung series. Neu mot ngay co trang thai `*_incomplete` hoac gia tri `null`/`undefined`/khong co, tong tuan cua series do la `null` va danh dau chua du du lieu. Ngay khong co ca giu so 0 theo `summarizeDaily()`. Cac thong tin Coverage van duoc tao tu Coverage API hien co; khong sua API hay suy dien them ca/coverage.
-- Giu Combo Chart va legend; tat cham mac dinh cua duong trong che do 30 ngay, van giu activeDot. Khong doi layout, CSS, backend hoac dependency.
-- File thay doi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`, `frontend-react/src/features/dashboard/incomeChartData.js`, `frontend-react/src/features/dashboard/incomeChartData.test.js`, `HANDOVER.md`.
-- Regression tests moi: 8 test cho tuan thu Hai-Chu nhat, nhom tuan rieng, tuan dau/cuoi mot phan, tong tien, ngay khong co ca, cac trang thai missing theo tung series, khong mutate va giu nguyen 7 ngay.
+Ngày 2026-12-07 (tổng hợp biểu đồ 30 ngày):
+- Mục tiêu: giảm độ dày của Combo Chart "Thu nhập và chi phí" trên bộ lọc 30 ngày.
+- `period === '30d'` hiển thị tổng theo tuần lịch từ thứ Hai đến Chủ nhật; nhãn trục X và tooltip chỉ dùng các ngày thực tế có trong mỗi nhóm. Tooltip có khoảng ngày đầy đủ; dữ liệu 7 ngày, hôm nay và tháng này vẫn theo ngày.
+- Tổng thu nhập, chi phí nhiên liệu và thực nhận độc lập theo từng series. Nếu một ngày có trạng thái `*_incomplete` hoặc giá trị `null`/`undefined`/không có, tổng tuần của series đó là `null` và đánh dấu chưa đủ dữ liệu. Ngày không có ca giữ số 0 theo `summarizeDaily()`. Các thông tin Coverage vẫn được tạo từ Coverage API hiện có; không sửa API hay suy diễn thêm ca/coverage.
+- Giữ Combo Chart và legend; tắt chấm mặc định của đường trong chế độ 30 ngày, vẫn giữ activeDot. Không đổi layout, CSS, backend hoặc dependency.
+- File thay đổi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`, `frontend-react/src/features/dashboard/incomeChartData.js`, `frontend-react/src/features/dashboard/incomeChartData.test.js`, `HANDOVER.md`.
+- Regression tests mới: 8 test cho tuần thứ Hai-Chủ nhật, nhóm tuần riêng, tuần đầu/cuối một phần, tổng tiền, ngày không có ca, các trạng thái missing theo từng series, không mutate và giữ nguyên 7 ngày.
 - `node --test src/features/dashboard/incomeChartData.test.js src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (frontend-react): 20 pass, 0 fail.
-- `node --test test/dashboard.test.js test/dashboardTime.test.js` (cloudflare/worker): 26 pass, 0 fail; dung de doi chieu semantics tong hop va date range API.
-- `npm.cmd run build` (frontend-react): thanh cong.
-- `npm.cmd exec -- eslint src/features/dashboard/DashboardModal.jsx src/features/dashboard/components/AreaLineChart.jsx src/features/dashboard/incomeChartData.js src/features/dashboard/incomeChartData.test.js` (frontend-react): thanh cong.
-- `npm.cmd run lint` (frontend-react): that bai voi 10 loi va 2 warning ngoai pham vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` va `vite.config.js`.
-- Chua xac minh giao dien/tooltip/legend tren Dashboard bang browser: trang local hien o trang thai chua dang nhap va browser ghi nhan loi CORS voi API local. Chua kiem tra viewport mobile, Dark/Light Mode hoac iPhone that. Trang thai: da sua local tren `main` tai commit nen `e2c3c84`; cac test va build neu tren da chay; chua commit, push hay deploy. Can nghiem thu giao dien sau khi co phien Dashboard/API local hoat dong.
+- `node --test test/dashboard.test.js test/dashboardTime.test.js` (cloudflare/worker): 26 pass, 0 fail; dùng để đối chiếu semantics tổng hợp và date range API.
+- `npm.cmd run build` (frontend-react): thành công.
+- `npm.cmd exec -- eslint src/features/dashboard/DashboardModal.jsx src/features/dashboard/components/AreaLineChart.jsx src/features/dashboard/incomeChartData.js src/features/dashboard/incomeChartData.test.js` (frontend-react): thành công.
+- `npm.cmd run lint` (frontend-react): thất bại với 10 lỗi và 2 warning ngoài phạm vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` và `vite.config.js`.
+- Chưa xác minh giao diện/tooltip/legend trên Dashboard bằng browser: trang local hiện ở trạng thái chưa đăng nhập và browser ghi nhận lỗi CORS với API local. Chưa kiểm tra viewport mobile, Dark/Light Mode hoặc iPhone thật. Trạng thái: đã sửa local trên `main` tại commit nền `e2c3c84`; các test và build nêu trên đã chạy; chưa commit, push hay deploy. Cần nghiệm thu giao diện sau khi có phiên Dashboard/API local hoạt động.
 
-Ngay 2026-12-07:
-- Da chuyen rieng bieu do "Thu nhap va chi phi" sang Combo Chart: Thu nhap va Chi phi la cot nhom canh nhau; Thuc nhan la duong.
-- Su dung `ComposedChart` cua Recharts, giu nguyen mau sac, thu tu series, tooltip VND, dinh dang ngay, ResponsiveContainer va legend bat/tat.
-- Bao toan cac bieu thuc tinh `*_incomplete` tu coverage. Du lieu goc khong bi sua; voi series Thuc nhan, diem co `income_after_fuel_incomplete` duoc render thanh `null` trong data rieng cua chart de tao khoang dut, khong noi duong qua ngay thieu va khong chuyen null thanh 0. Tooltip van doc co incomplete flag tu payload.
-- Cac bieu do Hieu qua va Nhu cau van dung `line`/`area` nhu truoc; khong thay doi API, backend, cong thuc hay coverage.
-- File thay doi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`, `frontend-react/src/features/dashboard/dashboard.css`, `HANDOVER.md`.
-- Khong them test UI vi repository khong co framework test UI. Khong them test moi; cac test Node hien co: `node --test src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (chay tu `frontend-react`): 12 pass, 0 fail.
-- `npm.cmd run build` (chay tu `frontend-react`): thanh cong.
-- `npm.cmd exec -- eslint src/features/dashboard/DashboardModal.jsx src/features/dashboard/components/AreaLineChart.jsx` (chay tu `frontend-react`): thanh cong.
-- `npm.cmd run lint` (chay tu `frontend-react`): that bai voi 10 loi va 2 warning co san ngoai pham vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` va `vite.config.js`; khong sua cac file nay.
-- Chua kiem tra giao dien tren iPhone that, dark mode, hoac tuong tac legend/tooltip bang UI test. Trang thai: da sua local, build va test hien co thanh cong; lint tong the con loi ngoai pham vi; chua commit, push hay deploy. Can nguoi dung nghiem thu giao dien tren mobile/desktop va light/dark mode.
+Ngày 2026-12-07:
+- Đã chuyển riêng biểu đồ "Thu nhập và chi phí" sang Combo Chart: Thu nhập và Chi phí là cột nhóm cạnh nhau; Thực nhận là đường.
+- Sử dụng `ComposedChart` của Recharts, giữ nguyên màu sắc, thứ tự series, tooltip VND, định dạng ngày, ResponsiveContainer và legend bật/tắt.
+- Bảo toàn các biểu thức tính `*_incomplete` từ coverage. Dữ liệu gốc không bị sửa; với series Thực nhận, điểm có `income_after_fuel_incomplete` được render thành `null` trong data riêng của chart để tạo khoảng đứt, không nối đường qua ngày thiếu và không chuyển null thành 0. Tooltip vẫn đọc cờ incomplete từ payload.
+- Các biểu đồ Hiệu quả và Nhu cầu vẫn dùng `line`/`area` như trước; không thay đổi API, backend, công thức hay coverage.
+- File thay đổi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/components/AreaLineChart.jsx`, `frontend-react/src/features/dashboard/dashboard.css`, `HANDOVER.md`.
+- Không thêm test UI vì repository không có framework test UI. Không thêm test mới; các test Node hiện có: `node --test src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js` (chạy từ `frontend-react`): 12 pass, 0 fail.
+- `npm.cmd run build` (chạy từ `frontend-react`): thành công.
+- `npm.cmd exec -- eslint src/features/dashboard/DashboardModal.jsx src/features/dashboard/components/AreaLineChart.jsx` (chạy từ `frontend-react`): thành công.
+- `npm.cmd run lint` (chạy từ `frontend-react`): thất bại với 10 lỗi và 2 warning có sẵn ngoài phạm vi trong `public/sw.js`, `src/App.jsx`, `src/features/mileage/MileageProvider.jsx`, `src/main.jsx` và `vite.config.js`; không sửa các file này.
+- Chưa kiểm tra giao diện trên iPhone thật, dark mode, hoặc tương tác legend/tooltip bằng UI test. Trạng thái: đã sửa local, build và test hiện có thành công; lint tổng thể còn lỗi ngoài phạm vi; chưa commit, push hay deploy. Cần người dùng nghiệm thu giao diện trên mobile/desktop và light/dark mode.
 
-Ngay 2026-12-07:
-- Da dieu chinh Dashboard de an toan Coverage chi tiet mac dinh bang mot state chung `showCoverageDetails = false`.
-- Nut duy nhat nam ngay duoi cac the thong ke Overview: mac dinh hien `Xem chi tiết Coverage` voi mui ten xuong, khi bat hien `Thu gọn Coverage` voi mui ten len.
-- Da thu gon nut thanh kich thuoc inline, chieu cao 34px, padding va typography nho hon de tranh lam noi bat khoi thong tin Dashboard.
-- Cung mot state dieu khien 8 dong Coverage trong cac card Overview/Efficiency va 8 dong Coverage trong phan so sanh.
-- Khong thay doi `formatCoverage`, `assessComparisonPercent`, `formatComparisonPercent`, so sanh hai ky, tinh Coverage hoac cac logic dinh tinh data quality.
-- File thay doi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/dashboard.css`.
-- `npm.cmd run build`: thanh cong.
+Ngày 2026-12-07:
+- Đã điều chỉnh Dashboard để ẩn Coverage chi tiết mặc định bằng một state chung `showCoverageDetails = false`.
+- Nút duy nhất nằm ngay dưới các thẻ thống kê Overview: mặc định hiện `Xem chi tiết Coverage` với mũi tên xuống, khi bật hiện `Thu gọn Coverage` với mũi tên lên.
+- Đã thu gọn nút thành kích thước inline, chiều cao 34px, padding và typography nhỏ hơn để tránh làm nổi bật khỏi thông tin Dashboard.
+- Cùng một state điều khiển 8 dòng Coverage trong các card Overview/Efficiency và 8 dòng Coverage trong phần so sánh.
+- Không thay đổi `formatCoverage`, `assessComparisonPercent`, `formatComparisonPercent`, so sánh hai kỳ, tính Coverage hoặc các logic định tính data quality.
+- File thay đổi: `frontend-react/src/features/dashboard/DashboardModal.jsx`, `frontend-react/src/features/dashboard/dashboard.css`.
+- `npm.cmd run build`: thành công.
 - Node test `node --test src/features/dashboard/comparisonHelpers.test.js src/features/mileage/odoValidation.test.js`: 12 test pass, 0 fail.
-- ESLint truc tiep tren hai file Dashboard thay doi: pass.
-- `npm.cmd run lint`: that bai do 10 loi va 2 warning co san ngoai pham vi Dashboard (chi tiet cu da ghi trong muc nay).
-- Mo local frontend thanh cong tai `http://127.0.0.1:5173/FoodRadar-HCMC/`. Smoke test browser khong vao duoc Dashboard vi API local/CORS hien tai khong cho phep phien da dang nhap; khong co thao tac Dashboard tu dong duoc xac nhan qua browser trong phien nay.
-- Chua chay test UI tuong tac co ban cho nut mo/thu Coverage vi repo hien khong co framework/UI test dependency cho Dashboard.
-- Chua kiem tra iPhone that, chua deploy production va chua thay doi backend/API/schema.
+- ESLint trực tiếp trên hai file Dashboard thay đổi: pass.
+- `npm.cmd run lint`: thất bại do 10 lỗi và 2 warning có sẵn ngoài phạm vi Dashboard (chi tiết cũ đã ghi trong mục này).
+- Mở local frontend thành công tại `http://127.0.0.1:5173/FoodRadar-HCMC/`. Smoke test browser không vào được Dashboard vì API local/CORS hiện tại không cho phép phiên đã đăng nhập; không có thao tác Dashboard tự động được xác nhận qua browser trong phiên này.
+- Chưa chạy test UI tương tác cơ bản cho nút mở/thu Coverage vì repo hiện không có framework/UI test dependency cho Dashboard.
+- Chưa kiểm tra iPhone thật, chưa deploy production và chưa thay đổi backend/API/schema.
 
-Ngay 2026-12-02:
-- `npm.cmd run build`: thanh cong; Dashboard chart duoc code-split.
-- Khong co automated test cho Dashboard Worker (cac test da duoc go bo theo yeu cau).
-- Lint rieng Dashboard va `mileageService.js`: pass; `npm.cmd run lint` van that bai voi cac loi co san trong repository.
-- `npm.cmd audit`: canh bao critical `cross-spawn@7.0.6`, da co trong lockfile truoc khi them Recharts.
-- Local D1 schema duoc doc read-only va khop cac cot can dung; production schema chua duoc truy van read-only trong phien nay.
-- Local query plan cho Demand phai scan index covering hien co theo user; can danh gia lai tren production truoc khi release. Khong chay migration hay deploy.
+Ngày 2026-12-02:
+- `npm.cmd run build`: thành công; Dashboard chart được code-split.
+- Không có automated test cho Dashboard Worker (các test đã được gỡ bỏ theo yêu cầu).
+- Lint riêng Dashboard và `mileageService.js`: pass; `npm.cmd run lint` vẫn thất bại với các lỗi có sẵn trong repository.
+- `npm.cmd audit`: cảnh báo critical `cross-spawn@7.0.6`, đã có trong lockfile trước khi thêm Recharts.
+- Local D1 schema được đọc read-only và khớp các cột cần dùng; production schema chưa được truy vấn read-only trong phiên này.
+- Local query plan cho Demand phải scan index covering hiện có theo user; cần đánh giá lại trên production trước khi release. Không chạy migration hay deploy.
 
-Ngay 2026-12-23 - Dieu tra ban do "reload" khi vuot canh trai dong Cau hinh xe (iOS PWA standalone):
-- Ket qua doc code: `RestaurantMap` KHONG bi unmount/remount khi dong MileagePanel. Effect khoi tao `L.map()` co deps `[]`, khong co `key` doi, `loading` chi doi mot lan; `map.remove()` chi chay o cleanup khi unmount that. MileagePanel render qua portal vao `document.body` nen dong no khong dong vao cay cua map.
-- Nguyen nhan kha nghi (CHUA xac nhan tren thiet bi that): (1) touchmove cua edge swipe tu trien khai la `passive: true` nen iOS van xu ly cu chi cuon/overscroll cung luc voi swipe; (2) sau khi dong overlay, cac su kien `focus`/`pageshow`/`visibilitychange` trong RestaurantMap luon goi `invalidateSize()` ke ca khi kich thuoc container khong doi.
-- Da sua (tu phien Antigravity, da review): `edgeSwipeBack.js` goi `preventDefault()` tren touchmove ngang da khoa huong va dang ky touchmove `{ passive: false }` (them test); `RestaurantMap.jsx` chi `invalidateSize({ pan: false })` khi container doi kich thuoc >1px hoac sau khi trang tung bi an (`wasHidden`), cac buoc phuc hoi layer van giu nguyen. Khong sua `overlayBackManager`, khong them timeout/reload/khoi tao lai map.
+Ngày 2026-12-23 - Điều tra bản đồ "reload" khi vuốt cạnh trái đóng Cấu hình xe (iOS PWA standalone):
+- Kết quả đọc code: `RestaurantMap` KHÔNG bị unmount/remount khi đóng MileagePanel. Effect khởi tạo `L.map()` có deps `[]`, không có `key` đổi, `loading` chỉ đổi một lần; `map.remove()` chỉ chạy ở cleanup khi unmount thật. MileagePanel render qua portal vào `document.body` nên đóng nó không đụng vào cây của map.
+- Nguyên nhân khả nghi ban đầu (**sau đó đã được chứng minh là KHÔNG phải nguyên nhân thật**, xem mục 2026-12-24 bên dưới): (1) touchmove của edge swipe tự triển khai là `passive: true` nên iOS vẫn xử lý cử chỉ cuộn/overscroll cùng với swipe; (2) sau khi đóng overlay, các sự kiện `focus`/`pageshow`/`visibilitychange` trong RestaurantMap luôn gọi `invalidateSize()` kể cả khi kích thước container không đổi.
+- Đã sửa (từ phiên Antigravity, đã review): `edgeSwipeBack.js` gọi `preventDefault()` trên touchmove ngang đã khóa hướng và đăng ký touchmove `{ passive: false }` (thêm test); `RestaurantMap.jsx` chỉ `invalidateSize({ pan: false })` khi container đổi kích thước >1px hoặc sau khi trang từng bị ẩn (`wasHidden`), các bước phục hồi layer vẫn giữ nguyên. Không sửa `overlayBackManager`, không thêm timeout/reload/khởi tạo lại map.
 - File: `frontend-react/src/features/navigation/edgeSwipeBack.js`, `edgeSwipeBack.test.js`, `frontend-react/src/features/map/RestaurantMap.jsx`.
-- Da kiem tra: `node --test src/features/navigation/` 20 test pass; ESLint tren RestaurantMap.jsx + navigation: khong loi; `npm run build` thanh cong.
-- CHUA kiem tra: iPhone PWA that (tile/marker/heatmap/vi tri/quan dang chon sau khi vuot), dem mount/unmount/`L.map()`/`map.remove()` bang log tam, 10 ca regression thu cong. Khong ghi PASS cho cac muc nay. Neu van nhay ban do tren iPhone, buoc tiep theo la them log tam dem mount/`L.map`/`remove` va `invalidateSize` de xac dinh nguon.
+- Đã kiểm tra: `node --test src/features/navigation/` 20 test pass; ESLint trên RestaurantMap.jsx + navigation: không lỗi; `npm run build` thành công.
 
-Ngay 2026-12-24 - NGUYEN NHAN GOC DA XAC NHAN (bang log tren iPhone PWA):
-- Hien tuong khong phai Leaflet reload ma la CA TRANG bi tai lai (nav type `back_forward`, bo dem L.map ve 0). Log: `history.back` (app) -> `popstate` -> 30ms sau `pagehide` -> LOAD back_forward.
-- Mot lan vuot tao hai lan Back: (1) `history.back()` cua `edgeSwipeBack` tu trien khai, (2) cu chi Back goc cua iOS (iOS PWA standalone cung co vuot canh Back). Lan thu hai o entry dau tien nen roi khoi trang va tai lai app. Gia dinh cu "standalone khong co Back goc" la sai.
-- Sua: `hasNativeIOSBackGesture` tra ve true cho moi thiet bi iOS (ca standalone) nen `App.jsx` khong tao controller vuot tu trien khai tren iOS; Back goc di qua `popstate` -> `overlayBackManager` dong overlay. Android/desktop giu controller tu trien khai. Test cap nhat: 20 pass.
-- Cac thay doi truoc do trong `RestaurantMap.jsx` (invalidateSize co dieu kien) va `preventDefault` touchmove khong phai nguyen nhan; van giu.
-- Da xoa code debug tam (`mapDebug.js` va cac dong `dbg(...)` trong `RestaurantMap.jsx`).
-- Nguoi dung xac nhan tren iPhone PWA (2026-12-24): vuot canh trai dong Cau hinh xe khong con tai lai trang. Cac ca regression con lai (Dashboard, overlay khac, dang nhap/xuat) chua kiem tra co he thong.
+Ngày 2026-12-24 - NGUYÊN NHÂN GỐC ĐÃ XÁC NHẬN (bằng log trên iPhone PWA):
+- Hiện tượng không phải Leaflet reload mà là CẢ TRANG bị tải lại (nav type `back_forward`, bộ đếm L.map về 0). Log: `history.back` (app) -> `popstate` -> 30ms sau `pagehide` -> LOAD back_forward.
+- Một lần vuốt tạo hai lần Back: (1) `history.back()` của `edgeSwipeBack` tự triển khai, (2) cử chỉ Back gốc của iOS (iOS PWA standalone cũng có vuốt cạnh Back). Lần thứ hai ở entry đầu tiên nên rời khỏi trang và tải lại app. Giả định cũ "standalone không có Back gốc" là sai.
+- Sửa: `hasNativeIOSBackGesture` trả về true cho mọi thiết bị iOS (cả standalone) nên `App.jsx` không tạo controller vuốt tự triển khai trên iOS; Back gốc đi qua `popstate` -> `overlayBackManager` đóng overlay. Android/desktop giữ controller tự triển khai. Test cập nhật: 20 pass.
+- Các thay đổi trước đó trong `RestaurantMap.jsx` (invalidateSize có điều kiện) và `preventDefault` touchmove không phải nguyên nhân; vẫn giữ.
+- Đã xóa code debug tạm (`mapDebug.js` và các dòng `dbg(...)` trong `RestaurantMap.jsx`).
+- Người dùng xác nhận trên iPhone PWA (2026-12-24): vuốt cạnh trái đóng Cấu hình xe không còn tải lại trang. Các ca regression còn lại (Dashboard, overlay khác, đăng nhập/đăng xuất) chưa kiểm tra có hệ thống.
 
-### Lint issues can xu ly
-1. `App.jsx`, `MileageProvider.jsx` va `main.jsx` con cac React ESLint rule violations.
-2. `sw.js` co hai bien catch khong duoc dung; `vite.config.js` chua khai bao global `process`.
-3. Mot so hook warning co san trong Mileage va RestaurantMap.
+### Lint issues cần xử lý
+1. `App.jsx`, `MileageProvider.jsx` và `main.jsx` còn các React ESLint rule violations.
+2. `sw.js` có hai biến catch không được dùng; `vite.config.js` chưa khai báo global `process`.
+3. Một số hook warning có sẵn trong Mileage và RestaurantMap.
 
-Chua co smoke test tu dong cho:
-- Dang ky/dang nhap
-- Bat/ket thuc ca
-- Them/xoa don
-- Quang cao gia nhien lieu
+Chưa có smoke test tự động cho:
+- Đăng ký/đăng nhập
+- Bắt đầu/kết thúc ca
+- Thêm/xóa đơn
+- Quảng cáo giá nhiên liệu
 - Admin
 - PWA offline
-- Ban do tren mobile
+- Bản đồ trên mobile
 
-## 10. Quy trinh ban giao duy tri
+## 10. Quy trình bàn giao duy trì
 
-Theo quy tac repo hien co:
-1. Kiem tra `git status`.
-2. Cap nhat `main`.
-3. Tao branch rieng, khong push truc tiep len `main`.
-4. Xem va khoanh vung file lien quan truoc khi sua.
-5. Dung thay doi toi thieu.
-6. Chay build va lint.
+Theo quy tắc repo hiện có:
+1. Kiểm tra `git status`.
+2. Cập nhật `main`.
+3. Tạo branch riêng, không push trực tiếp lên `main`.
+4. Xem và khoanh vùng file liên quan trước khi sửa.
+5. Dùng thay đổi tối thiểu.
+6. Chạy build và lint.
 7. Review `git diff`.
-8. Commit va push branch rieng.
-9. Tao Draft PR ve `main`.
-10. Chi merge sau khi duoc review.
+8. Commit và push branch riêng.
+9. Tạo Draft PR về `main`.
+10. Chỉ merge sau khi được review.
 
-Chi tiet workflow duoc ghi tai `GEMINI_WORKFLOW_TEST.md`.
+Chi tiết workflow được ghi tại `GEMINI_WORKFLOW_TEST.md`.
 
-## 11. Phieu handover nhanh
+## 11. Phiếu handover nhanh
 
-### Truoc khi giao du an
-- [ ] Rotate BOOTSTRAP_SECRET va FUEL_QUOTE_SECRET neu moi truong production.
-- [ ] Rotate Geoapify API key neu key hien tai da bi le lo.
-- [ ] Tao tai khoan admin production bang bootstrap, sau do khoa endpoint bootstrap neu API ho tro.
-- [ ] Kiem tra migration D1 production da apply het.
-- [ ] Kiem tra GitHub Actions variable `VITE_MILEAGE_API_URL`.
-- [ ] Kiem tra CORS `FRONTEND_ORIGINS`.
-- [ ] Backup D1 va `restaurants.json`.
-- [ ] Chay smoke test tren mobile va desktop.
+### Trước khi giao dự án
+- [ ] Rotate BOOTSTRAP_SECRET và FUEL_QUOTE_SECRET nếu môi trường production.
+- [ ] Rotate Geoapify API key nếu key hiện tại đã bị lộ.
+- [ ] Tạo tài khoản admin production bằng bootstrap, sau đó khóa endpoint bootstrap nếu API hỗ trợ.
+- [ ] Kiểm tra migration D1 production đã apply hết.
+- [ ] Kiểm tra GitHub Actions variable `VITE_MILEAGE_API_URL`.
+- [ ] Kiểm tra CORS `FRONTEND_ORIGINS`.
+- [ ] Backup D1 và `restaurants.json`.
+- [ ] Chạy smoke test trên mobile và desktop.
 
-### Khi tiep nhan
-- [ ] Xac nhan quyen repo GitHub.
-- [ ] Xac nhan quyen Cloudflare account va D1.
-- [ ] Xac nhan quyen GitHub Pages.
-- [ ] Xac nhan secret va bien moi truong.
-- [ ] Xac nhan domain production va API origin.
-- [ ] Lap ke hoach sua lint debt.
+### Khi tiếp nhận
+- [ ] Xác nhận quyền repo GitHub.
+- [ ] Xác nhận quyền Cloudflare account và D1.
+- [ ] Xác nhận quyền GitHub Pages.
+- [ ] Xác nhận secret và biến môi trường.
+- [ ] Xác nhận domain production và API origin.
+- [ ] Lập kế hoạch sửa lint debt.
